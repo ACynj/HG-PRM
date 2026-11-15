@@ -67,14 +67,14 @@ def main():
                   fontsize=7.2, pad=4)
     ax1.tick_params(length=2.2, width=0.6, labelsize=6.4)
 
-    # ---------- (b) DPO 训练结果 (proc+out = 3-seed mean) ----------
+    # ---------- (b) DPO 训练结果 (多 run mean±std) ----------
     models = ["Base", "SFT", "DPO\noutcome", "DPO\nprocess",
               "DPO\nproc+out"]
-    seen = [39.8, 67.8, 84.7, 51.7, 84.2]
-    held = [23.8, 54.8, 64.3, 52.4, 70.6]
-    viol = [1.32, 0.64, 0.40, 0.49, 0.32]
-    seen_err = [0, 0, 0, 0, 1.8]   # 3-seed std, 仅 proc+out 组
-    held_err = [0, 0, 0, 0, 1.4]
+    seen = [39.8, 67.8, 83.9, 51.7, 80.2]
+    held = [23.8, 54.8, 61.1, 52.4, 65.2]
+    viol = [1.32, 0.64, 0.46, 0.49, 0.32]
+    seen_err = [0, 0, 1.4, 0, 6.5]   # 多 run std, outcome 3 runs / proc+out 5 runs
+    held_err = [0, 0, 3.7, 0, 9.0]
     x = np.arange(len(models))
     b1 = ax2.bar(x - 0.19, seen, 0.36, color=M_PISTACH,
                  edgecolor=D_PISTACH, lw=0.6, label="seen", zorder=3,

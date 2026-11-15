@@ -2,7 +2,8 @@
 # -*- coding: utf-8 -*-
 """
 scripts/eval_dpo_seeds.py — 多 seed DPO checkpoint 评测 (mean±std 用)
-用法: python3 eval_dpo_seeds.py s1 s2 [s3 ...]
+用法: python3 eval_dpo_seeds.py combined_s1 combined_s2 [outcome_s4 ...]
+参数为 <variant>_<seed>, checkpoint 位于 outputs/ckpt_dpo_<variant>_<seed>。
 """
 from __future__ import annotations
 
@@ -25,9 +26,9 @@ OUT = ROOT / "outputs"
 
 
 def main():
-    seeds = sys.argv[1:]
-    if not seeds:
-        seeds = ["s1", "s2", "s3"]
+    names = sys.argv[1:]
+    if not names:
+        names = ["combined_s1", "combined_s2", "combined_s3"]
 
     data = json.loads((ROOT / "data" / "questions.json").read_text())
     questions = data["questions"]
@@ -36,17 +37,17 @@ def main():
 
     tok = AutoTokenizer.from_pretrained(MODEL)
     all_rows = []
-    for sd in seeds:
-        ckpt = OUT / f"ckpt_dpo_combined_{sd}"
+    for nm in names:
+        ckpt = OUT / f"ckpt_dpo_{nm}"
         if not (ckpt / "adapter_model.safetensors").exists():
-            print(f"[skip] {sd}: no adapter weights")
+            print(f"[skip] {nm}: no adapter weights")
             continue
-        print(f"\n===== dpo_combined_{sd} =====", flush=True)
+        print(f"\n===== dpo_{nm} =====", flush=True)
         model = AutoModelForCausalLM.from_pretrained(
             MODEL, torch_dtype=torch.bfloat16, device_map=None).to("cuda")
         model = PeftModel.from_pretrained(model, str(ckpt))
         model.eval()
-        rows = evaluate(f"dpo_combined_{sd}", model, tok, questions, ents,
+        rows = evaluate(f"dpo_{nm}", model, tok, questions, ents,
                         cats, adj, ents_rev)
         all_rows += rows
         n = len(rows)

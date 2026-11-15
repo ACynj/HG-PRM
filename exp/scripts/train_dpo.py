@@ -35,7 +35,7 @@ def load_model():
     return tok, model
 
 
-def dpo_run(name, pairs, tok, model):
+def dpo_run(name, pairs, tok, model, seed=5):
     from datasets import Dataset
     ds = Dataset.from_list([
         {"prompt": [{"role": "system", "content": SYSTEM},
@@ -53,7 +53,7 @@ def dpo_run(name, pairs, tok, model):
         gradient_accumulation_steps=4, num_train_epochs=3, learning_rate=5e-5,
         lr_scheduler_type="cosine", warmup_steps=10, bf16=True,
         logging_steps=10, save_strategy="no", report_to=[], max_length=2048,
-        beta=0.1, seed=5, gradient_checkpointing=True)
+        beta=0.1, seed=seed, gradient_checkpointing=True)
     trainer = DPOTrainer(model=model, args=cfg, train_dataset=ds,
                          processing_class=tok, peft_config=lora)
     trainer.train()

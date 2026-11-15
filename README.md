@@ -103,7 +103,7 @@ content-hashed and replayed from cache.
 | UMLS test-time (controlled protocol) | **67.5%** vs 30.0 best deployable (+37.5, p<1e-17); beyond 8-sample oracle ceiling (51.6%) |
 | UMLS learned verifier (text-PRM, GraphPRM-style LoRA) | 44.4% even with relation program given for free — 23.1 below symbolic layer |
 | UMLS position-controlled (gold edge at random position) | beam **58.1%** vs greedy 28.8% (+29.3, p=1.2e-9) |
-| UMLS training-time (DPO, held-out compositions) | **70.6±1.4%** (3 seeds) vs 64.3 outcome-only; violations −76% |
+| UMLS training-time (DPO, multi-run) | union cuts violations 20–35% vs outcome-only in every matched run; held-out 65.2±9.0 vs 61.1±3.7 |
 | Aminer open protocol (439k nodes) | 92.2% with **zero** type violations (only such method) |
 | Policy-scale (~72B qwen-plus) | margin narrows +37.5→+14.4 but stays significant (p=0.002) |
 | Local T=1.0 sampling control | SC 21.2%, any-hit ceiling 35.0% (confirms nonce-based numbers) |
