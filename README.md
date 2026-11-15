@@ -76,6 +76,13 @@ python exp/scripts/make_tables.py main
 python exp/scripts/dpo_data.py          # build state-aligned pairs
 python exp/scripts/train_dpo.py all     # SFT + DPO variants
 python exp/scripts/eval_dpo.py          # evaluate all checkpoints
+
+# 5) Robustness & seed replication
+python exp/scripts/dpo_3seed.py                          # 3-seed DPO training
+python exp/scripts/eval_dpo_seeds.py s1 s2 s3            # seed evaluations
+python exp/scripts/analyze_seeds.py                      # mean±std + McNemar
+python exp/scripts/local_sampling.py                     # local T-sampling control
+python exp/scripts/text_prm.py                           # text-PRM baseline (LoRA)
 ```
 
 All reported numbers regenerate exactly from `outputs/llm_cache.zip`
@@ -94,9 +101,12 @@ content-hashed and replayed from cache.
 | Setting | Result |
 |---|---|
 | UMLS test-time (controlled protocol) | **67.5%** vs 30.0 best deployable (+37.5, p<1e-17); beyond 8-sample oracle ceiling (51.6%) |
-| UMLS training-time (DPO, held-out compositions) | **73.8%** vs 64.3 outcome-only; violations −78% |
+| UMLS learned verifier (text-PRM, GraphPRM-style LoRA) | 44.4% even with relation program given for free — 23.1 below symbolic layer |
+| UMLS position-controlled (gold edge at random position) | beam **58.1%** vs greedy 28.8% (+29.3, p=1.2e-9) |
+| UMLS training-time (DPO, held-out compositions) | **70.6±1.4%** (3 seeds) vs 64.3 outcome-only; violations −76% |
 | Aminer open protocol (439k nodes) | 92.2% with **zero** type violations (only such method) |
 | Policy-scale (~72B qwen-plus) | margin narrows +37.5→+14.4 but stays significant (p=0.002) |
+| Local T=1.0 sampling control | SC 21.2%, any-hit ceiling 35.0% (confirms nonce-based numbers) |
 | HGNN module (optional) | compositional-generalization add-on: halves held-out drop (−7.6→−4.6) at −9.4 in-domain |
 | WebQSP open-domain QA (Freebase, n=157) | 68.8% vs 61.1% greedy (+7.6, p=0.11); zero violations vs 0.30/q |
 | Reward quality | trajectory-level AUC 0.898 without answer information |

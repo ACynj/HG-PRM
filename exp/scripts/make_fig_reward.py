@@ -26,7 +26,7 @@ D_PINK, D_PISTACH, D_LAVEND, D_CARAMEL = "#C05C78", "#4E8A6A", "#7A5FA8", "#A67B
 GREY = "#5A5A5A"
 
 plt.rcParams.update({
-    "font.family": "DejaVu Sans", "font.size": 7.4,
+    "font.family": ["Nimbus Sans", "DejaVu Sans"], "font.size": 7.4,
     "axes.linewidth": 0.7, "axes.edgecolor": GREY,
     "xtick.color": GREY, "ytick.color": GREY,
     "axes.labelcolor": "#222222", "text.color": "#222222",
@@ -96,7 +96,7 @@ def roc(scores, labels):
     tps = np.cumsum(l); fps = np.cumsum(1 - l)
     tpr = np.concatenate([[0], tps / max(1, l.sum())])
     fpr = np.concatenate([[0], fps / max(1, (1 - l).sum())])
-    auc = np.trapz(tpr, fpr)
+    auc = np.trapezoid(tpr, fpr)
     return fpr, tpr, auc
 
 

@@ -36,7 +36,7 @@ DEEP = {"pink": "#C05C78", "pistach": "#4E8A6A", "lemon": "#B8952E",
 GREY = "#5A5A5A"
 
 plt.rcParams.update({
-    "font.family": "DejaVu Sans", "font.size": 8.2,
+    "font.family": ["Nimbus Sans", "DejaVu Sans"], "font.size": 8.2,
     "axes.linewidth": 0.7, "axes.edgecolor": GREY,
     "xtick.color": GREY, "ytick.color": GREY,
     "axes.labelcolor": "#222222", "text.color": "#222222",

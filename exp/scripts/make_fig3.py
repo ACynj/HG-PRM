@@ -23,7 +23,7 @@ D_BLUE = "#3F6AB0"
 GREY = "#5A5A5A"
 
 plt.rcParams.update({
-    "font.family": "DejaVu Sans", "font.size": 7.6,
+    "font.family": ["Nimbus Sans", "DejaVu Sans"], "font.size": 7.6,
     "axes.linewidth": 0.7, "axes.edgecolor": GREY,
     "xtick.color": GREY, "ytick.color": GREY,
     "axes.labelcolor": "#222222", "text.color": "#222222",
@@ -32,8 +32,8 @@ plt.rcParams.update({
 
 
 def main():
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(3.5, 4.4),
-                                   gridspec_kw=dict(hspace=0.52))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.16, 2.6),
+                                   gridspec_kw=dict(wspace=0.35))
 
     # ---------- (a) 测试时扩展曲线 ----------
     Ns = [1, 2, 4, 8]
@@ -63,22 +63,27 @@ def main():
     ax1.grid(axis="y", lw=0.35, color="#DDDDDD", zorder=0)
     ax1.legend(fontsize=5.8, frameon=False, loc="upper left",
                handlelength=1.3, labelspacing=0.3, borderpad=0.3)
-    ax1.set_title("(a) Post-hoc selection does not scale;\n"
-                  "in-loop verification beats the oracle ceiling",
+    ax1.set_title("(a) In-loop beats post-hoc ceiling",
                   fontsize=7.2, pad=4)
     ax1.tick_params(length=2.2, width=0.6, labelsize=6.4)
 
-    # ---------- (b) DPO 训练结果 ----------
+    # ---------- (b) DPO 训练结果 (proc+out = 3-seed mean) ----------
     models = ["Base", "SFT", "DPO\noutcome", "DPO\nprocess",
               "DPO\nproc+out"]
-    seen = [39.8, 67.8, 84.7, 51.7, 87.3]
-    held = [23.8, 54.8, 64.3, 52.4, 73.8]
-    viol = [1.32, 0.64, 0.40, 0.49, 0.29]
+    seen = [39.8, 67.8, 84.7, 51.7, 84.2]
+    held = [23.8, 54.8, 64.3, 52.4, 70.6]
+    viol = [1.32, 0.64, 0.40, 0.49, 0.32]
+    seen_err = [0, 0, 0, 0, 1.8]   # 3-seed std, 仅 proc+out 组
+    held_err = [0, 0, 0, 0, 1.4]
     x = np.arange(len(models))
     b1 = ax2.bar(x - 0.19, seen, 0.36, color=M_PISTACH,
-                 edgecolor=D_PISTACH, lw=0.6, label="seen", zorder=3)
+                 edgecolor=D_PISTACH, lw=0.6, label="seen", zorder=3,
+                 yerr=seen_err, error_kw=dict(lw=0.7, capsize=1.6,
+                                              capthick=0.7, ecolor=GREY))
     b2 = ax2.bar(x + 0.19, held, 0.36, color=M_PINK,
-                 edgecolor=D_PINK, lw=0.6, label="held-out", zorder=3)
+                 edgecolor=D_PINK, lw=0.6, label="held-out", zorder=3,
+                 yerr=held_err, error_kw=dict(lw=0.7, capsize=1.6,
+                                              capthick=0.7, ecolor=GREY))
     for xi, (s, h) in enumerate(zip(seen, held)):
         ax2.text(xi, max(s, h) + 2.2, f"Δ{h-s:+.1f}", ha="center",
                  fontsize=5.4, color=GREY)
@@ -99,8 +104,7 @@ def main():
     h2, l2 = axv.get_legend_handles_labels()
     ax2.legend(h1 + h2, l1 + l2, fontsize=5.8, frameon=False,
                loc="upper left", handlelength=1.3, labelspacing=0.3)
-    ax2.set_title("(b) Training-time: process pairs close the\n"
-                  "compositional gap (DPO, local Qwen2.5-7B)",
+    ax2.set_title("(b) DPO: process pairs close the gap",
                   fontsize=7.2, pad=4)
     ax2.tick_params(length=2.2, width=0.6, labelsize=6.4)
 
