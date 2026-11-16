@@ -41,7 +41,7 @@ def rebuild_obs(q, ents, cats, adj, node, step_i, ents_rev):
     if gt_pair:
         # 黄金邻居置于种子随机位置: 防"选第一条边"捷径(位置种子跨重跑一致)
         others = [pp for pp in pairs if pp != gt_pair][: MAX_NB - 1]
-        rng = random.Random(hash((q["qid"], step_i, node)) & 0xffffff)
+        rng = random.Random(int(__import__('hashlib').md5(str((q["qid"], step_i, node)).encode()).hexdigest()[:8], 16) & 0xffffff)
         pos = rng.randrange(len(others) + 1)
         keep = others[:pos] + [gt_pair] + others[pos:]
     else:

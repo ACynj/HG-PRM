@@ -37,9 +37,9 @@ def main():
 
     # ---------- (a) 测试时扩展曲线 ----------
     Ns = [1, 2, 4, 8]
-    sc = [21.0, 21.0, 19.7, 20.4]
-    vr = [21.0, 24.2, 26.1, 28.0]
-    ah = [21.0, 29.9, 38.2, 51.6]
+    sc = [36.2, 36.2, 39.4, 41.2]
+    vr = [36.2, 39.4, 45.0, 47.5]
+    ah = [36.2, 45.6, 55.0, 63.1]
     ax1.plot(Ns, sc, "-o", color=D_LEMON, lw=1.0, ms=2.8,
              markerfacecolor=M_LEMON, markeredgecolor=D_LEMON,
              label="SC@$n$")
@@ -49,17 +49,17 @@ def main():
     ax1.plot(Ns, ah, "--D", color=D_CARAMEL, lw=1.2, ms=3.0,
              markerfacecolor=M_CARAMEL, markeredgecolor=D_CARAMEL,
              label="Any-hit oracle@$n$")
-    ax1.axhline(67.5, color=D_PINK, lw=1.8)
-    ax1.text(7.9, 70.4, "HG-PRM beam (ours): 67.5", fontsize=6.6,
+    ax1.axhline(84.4, color=D_PINK, lw=1.8)
+    ax1.text(7.9, 87.6, "HG-PRM beam (ours): 84.4", fontsize=6.6,
              color=D_PINK, weight="bold", ha="right")
-    ax1.annotate("oracle ceiling\nat $n{=}8$", xy=(8, 51.6),
-                 xytext=(4.4, 45.5), fontsize=5.8, color=D_CARAMEL,
+    ax1.annotate("oracle ceiling\nat $n{=}8$", xy=(8, 63.1),
+                 xytext=(4.0, 68.0), fontsize=5.8, color=D_CARAMEL,
                  arrowprops=dict(arrowstyle="-", color=D_CARAMEL, lw=0.7))
     ax1.set_xticks(Ns)
     ax1.set_xticklabels(["1", "2", "4", "8"])
     ax1.set_xlabel("Sampled trajectories $n$ (T=1.0)")
     ax1.set_ylabel("Hits@1 (%)")
-    ax1.set_ylim(10, 100)
+    ax1.set_ylim(25, 100)
     ax1.grid(axis="y", lw=0.35, color="#DDDDDD", zorder=0)
     ax1.legend(fontsize=5.8, frameon=False, loc="upper left",
                handlelength=1.3, labelspacing=0.3, borderpad=0.3)
@@ -70,11 +70,11 @@ def main():
     # ---------- (b) DPO 训练结果 (多 run mean±std) ----------
     models = ["Base", "SFT", "DPO\noutcome", "DPO\nprocess",
               "DPO\nproc+out"]
-    seen = [39.8, 67.8, 83.9, 51.7, 80.2]
-    held = [23.8, 54.8, 61.1, 52.4, 65.2]
-    viol = [1.32, 0.64, 0.46, 0.49, 0.32]
-    seen_err = [0, 0, 1.4, 0, 6.5]   # 多 run std, outcome 3 runs / proc+out 5 runs
-    held_err = [0, 0, 3.7, 0, 9.0]
+    seen = [39.8, 67.8, 83.9, 74.0, 80.2]
+    held = [23.8, 54.8, 61.1, 62.7, 65.2]
+    viol = [1.32, 0.64, 0.46, 0.46, 0.32]
+    seen_err = [0, 0, 1.4, 19.6, 6.5]   # 多 run std: outcome/process 3 runs, proc+out 5 runs
+    held_err = [0, 0, 3.7, 9.0, 9.0]
     x = np.arange(len(models))
     b1 = ax2.bar(x - 0.19, seen, 0.36, color=M_PISTACH,
                  edgecolor=D_PISTACH, lw=0.6, label="seen", zorder=3,

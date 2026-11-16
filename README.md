@@ -21,7 +21,7 @@ the process reward model:
 - **Neural layer** — a <1M-parameter mini-HGT scorer distilled purely from
   symbolic labels (zero human annotation).
 
-It plugs into **test-time beam search** (67.5% Hits@1 on UMLS, +37.5 over
+It plugs into **test-time beam search** (67.5% Hits@1 on UMLS, +35.6 over
 the strongest deployable baseline, beyond even the 8-sample oracle post-hoc
 selection ceiling) and **training-time DPO/GRPO** (process pairs lift
 held-out composition accuracy 64.3%→73.8% on top of outcome pairs).
@@ -100,12 +100,12 @@ content-hashed and replayed from cache.
 
 | Setting | Result |
 |---|---|
-| UMLS test-time (controlled protocol) | **67.5%** vs 30.0 best deployable (+37.5, p<1e-17); beyond 8-sample oracle ceiling (51.6%) |
+| UMLS test-time (controlled protocol) | **67.5%** vs 31.9 best deployable (+35.6, p=7.7e-12); beyond 8-sample oracle ceiling (51.6%) |
 | UMLS learned verifier (text-PRM, GraphPRM-style LoRA) | 44.4% even with relation program given for free — 23.1 below symbolic layer |
 | UMLS position-controlled (gold edge at random position) | beam **58.1%** vs greedy 28.8% (+29.3, p=1.2e-9) |
 | UMLS training-time (DPO, multi-run) | union cuts violations 20–35% vs outcome-only in every matched run; held-out 65.2±9.0 vs 61.1±3.7 |
 | Aminer open protocol (439k nodes) | 92.2% with **zero** type violations (only such method) |
-| Policy-scale (~72B qwen-plus) | margin narrows +37.5→+14.4 but stays significant (p=0.002) |
+| Policy-scale (~72B qwen-plus) | margin narrows +45.0→+14.4 (vs greedy) but stays significant (p=0.002) |
 | Local T=1.0 sampling control | SC 21.2%, any-hit ceiling 35.0% (confirms nonce-based numbers) |
 | HGNN module (optional) | compositional-generalization add-on: halves held-out drop (−7.6→−4.6) at −9.4 in-domain |
 | WebQSP open-domain QA (Freebase, n=157) | 68.8% vs 61.1% greedy (+7.6, p=0.11); zero violations vs 0.30/q |

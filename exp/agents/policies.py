@@ -29,6 +29,13 @@ from env.kg_env import KGEnv, MAX_NEIGHBORS  # noqa: E402
 from symbolic.checker import Schema  # noqa: E402
 
 CACHE_DIR = ROOT / "outputs" / "llm_cache"
+
+
+def stable_hash(s) -> int:
+    """跨进程稳定的确定性哈希(替代 Python 进程加盐的 hash())。"""
+    import hashlib
+    return int(hashlib.md5(str(s).encode()).hexdigest()[:8], 16)
+
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
 _cache_lock = threading.Lock()
 
@@ -61,7 +68,16 @@ def cached_chat(messages, temperature, max_tokens=512, tag=""):
     with _cache_lock:
         if path.exists():
             return json.loads(path.read_text())["out"]
-    out = get_llm().chat(messages, temperature=temperature, max_tokens=max_tokens)
+    import time as _time
+    for _attempt in range(4):
+        try:
+            out = get_llm().chat(messages, temperature=temperature,
+                                 max_tokens=max_tokens)
+            break
+        except Exception as _e:
+            if _attempt == 3 or "429" not in str(_e) and "503" not in str(_e):
+                raise
+            _time.sleep(2 ** _attempt * 3)
     with _cache_lock:
         path.write_text(json.dumps({"out": out}, ensure_ascii=False))
     return out
@@ -110,7 +126,7 @@ def run_trajectory(question, ents, cats, adj, schema: Schema, temperature,
                    nonce=""):
     """跑一条轨迹, 返回 (final_correct, actions, env)。
     nonce 写入 prompt 后缀: 后端对相同 prompt 确定性输出, 必须扰动才能采样。"""
-    env = KGEnv(question, ents, cats, adj, seed=hash(question["qid"]) & 0xffff)
+    env = KGEnv(question, ents, cats, adj, seed=0)
     actions = []
     while not env.done:
         obs = env.observation()
@@ -240,7 +256,7 @@ def method_beam(question, ents, cats, adj, schema, cfg):
     alpha = cfg.get("alpha", 0.6)
     ents_rev = {v: kk for kk, v in ents.items()}
 
-    env0 = KGEnv(question, ents, cats, adj, seed=hash(question["qid"]) & 0xffff)
+    env0 = KGEnv(question, ents, cats, adj, seed=0)
     beams = [(0.0, env0, [])]
     n_calls = 0
     while beams and not all(e.done for (_, e, _) in beams):
@@ -283,9 +299,7 @@ def method_beam(question, ents, cats, adj, schema, cfg):
                                      env.cur, rel, nb, ents_rev, env.step_i)
                 llm_s = llm_scores.get((rel, nb), 0.5)
                 fused = alpha * sym + (1 - alpha) * llm_s
-                env2 = copy.deepcopy(env)
-                if hasattr(env2, "_e2i"):
-                    delattr(env2, "_e2i")
+                env2 = env.clone()   # 轻量克隆, 等价 deepcopy 但共享只读图
                 env2.act(rel, nb)
                 new_beams.append((score + fused, env2, actions + [{
                     "relation": rel, "neighbor": nb, "sym": sym,
@@ -359,7 +373,7 @@ def method_beam_variant(question, ents, cats, adj, schema, cfg, mode):
         b = cfg.get("beam_width", 2)
         k = cfg.get("k_propose", 4)
         ents_rev = {v: kk for kk, v in ents.items()}
-        env0 = KGEnv(question, ents, cats, adj, seed=hash(question["qid"]) & 0xffff)
+        env0 = KGEnv(question, ents, cats, adj, seed=0)
         beams = [(0.0, env0, [])]
         n_calls = 0
         while beams and not all(e.done for (_, e, _) in beams):
@@ -392,9 +406,7 @@ def method_beam_variant(question, ents, cats, adj, schema, cfg, mode):
                                     adj, ents_rev, env.step_i)
                     llm_s = llm_scores.get((rel, nb), 0.5)
                     fused = 0.3 * sym + 0.4 * hn + 0.3 * llm_s
-                    env2 = copy.deepcopy(env)
-                    if hasattr(env2, "_e2i"):
-                        delattr(env2, "_e2i")
+                    env2 = env.clone()  # 轻量克隆
                     env2.act(rel, nb)
                     new_beams.append((score + fused, env2, actions + [{
                         "relation": rel, "neighbor": nb, "sym": sym,
@@ -446,4 +458,179 @@ def run_method(method, question, ents, cats, adj, schema, cfg=None):
     if method == "beam_a08":
         cfg2 = dict(cfg); cfg2["alpha"] = 0.8
         return method_beam(question, ents, cats, adj, schema, cfg2)
+    if method == "tog":
+        return method_tog(question, ents, cats, adj, schema, cfg)
+    if method == "schema_prompt":
+        return method_schema_prompt(question, ents, cats, adj, schema, cfg)
+    if method == "cot_retry":
+        return method_cot_retry(question, ents, cats, adj, schema, cfg)
     raise ValueError(method)
+
+
+# ---------------------------------------------------------------------------
+# ToG 基线: 多轮交互式遍历(Think-on-Graph 风格)
+# 每步: LLM 看当前邻居 → 选边 → LLM 自评"是否已到达答案" → 停或续
+# 不用符号层, 不用 beam, 纯 LLM 自主决策
+# ---------------------------------------------------------------------------
+def method_tog(question, ents, cats, adj, schema, cfg):
+    from env.kg_env import KGEnv
+    env = KGEnv(question, ents, cats, adj, seed=0)
+    actions = []
+    n_calls = 0
+    SYSTEM_TOG = (
+        "You are a knowledge graph reasoner. Given the current entity "
+        "and its available edges, do two things:\n"
+        "1. Think step-by-step about which edge to follow next.\n"
+        "2. Decide if you can now answer the question.\n"
+        "Reply ONLY as JSON: {\"think\": \"<brief reasoning>\", "
+        "\"next_relation\": \"<relation or null if done>\", "
+        "\"next_neighbor\": \"<entity name or null>\", "
+        "\"answer\": \"<entity name if done, else null>\"}"
+    )
+    while not env.done:
+        obs = env.observation()
+        out = cached_chat(
+            [{"role": "system", "content": SYSTEM_TOG},
+             {"role": "user", "content": obs}], 0.0, max_tokens=256)
+        n_calls += 1
+        acts = parse_json_blocks(out)
+        a = acts[0] if acts else {}
+        # 如果 LLM 声称已到达答案, 结束
+        ans = a.get("answer")
+        if ans and ans != "null":
+            nid = env.ename2id.get(ans, -1)
+            if nid >= 0:
+                # 走到答案节点
+                for (r, t) in adj[env.cur]:
+                    if ents[t] == ans:
+                        env.act(r, ans)
+                        actions.append({"relation": r, "neighbor": ans,
+                                        "think": a.get("think", "")})
+                        break
+                # 填充剩余步数(stay)
+                while not env.done:
+                    actions.append({"relation": "", "neighbor": ""})
+                    env.step_i += 1
+                    if env.step_i >= env.hop:
+                        env.done = True
+                break
+        rel = a.get("next_relation", "")
+        nb = a.get("next_neighbor", "")
+        if not rel or not nb or rel == "null" or nb == "null":
+            rel, nb = "", ""
+        rec = env.act(rel, nb)
+        actions.append({"relation": rel, "neighbor": nb,
+                        "think": a.get("think", "")})
+    return {"correct": env.answer_correct, "actions": actions,
+            "final": ents[env.cur], "n_llm_calls": n_calls}
+
+
+# ---------------------------------------------------------------------------
+# CoT-retry 基线: 一次性思维链输出完整路径, 错了重试(最多 R 次)
+# ---------------------------------------------------------------------------
+def method_cot_retry(question, ents, cats, adj, schema, cfg):
+    from env.kg_env import KGEnv
+    max_retries = cfg.get("cot_retries", 3)
+    SYSTEM_COT = (
+        "You are a graph reasoner. Plan the ENTIRE path at once.\n"
+        "Given the question and starting entity, output a JSON array "
+        "of steps: [{\"relation\": \"...\", \"neighbor\": \"...\"}, ...]. "
+        "Each step follows one edge. Think carefully about types."
+    )
+    best_correct = False
+    best_actions = []
+    n_calls = 0
+    q = question
+
+    for attempt in range(max_retries + 1):
+        env = KGEnv(q, ents, cats, adj, seed=0)
+        prompt = (
+            f"Question: Start at '{q['start']}'. Follow these relations "
+            f"in order: {' -> '.join(q['rel_seq'])}. The final entity "
+            f"should be of type '{q['answer_type']}'.\n"
+            f"Starting entity: {q['start']} [{cats[q['start_id']]}]\n"
+            f"Output the full {q['hop']}-step path as JSON array."
+        )
+        if attempt > 0:
+            prompt += f"\n(Attempt {attempt+1}. Previous path was wrong.)"
+        out = cached_chat(
+            [{"role": "system", "content": SYSTEM_COT},
+             {"role": "user", "content": prompt}], 0.0, max_tokens=512)
+        n_calls += 1
+        # 解析 JSON 数组
+        steps = []
+        import re as _re
+        for m in _re.finditer(r'\{[^{}]*\}', out):
+            try:
+                steps.append(json.loads(m.group(0)))
+            except json.JSONDecodeError:
+                pass
+        actions = []
+        for step in steps[:q["hop"]]:
+            rel = step.get("relation", "")
+            nb = step.get("neighbor", "")
+            rec = env.act(rel, nb)
+            actions.append({"relation": rel, "neighbor": nb})
+        # 补齐
+        while not env.done:
+            actions.append({"relation": "", "neighbor": ""})
+            env.act("", "")
+        if env.answer_correct:
+            return {"correct": True, "actions": actions,
+                    "final": ents[env.cur], "n_llm_calls": n_calls}
+        if not best_actions:
+            best_actions = actions
+    return {"correct": False, "actions": best_actions,
+            "final": "", "n_llm_calls": n_calls}
+
+
+# ---------------------------------------------------------------------------
+# Schema-in-Prompt 基线: 把 C1/C2 的约束信息写进 prompt 文字, 让 LLM 自行过滤
+# 与 C2' 硬掩码拿到完全相同的信息, 但通过 prompt 而非确定性掩码
+# 目的: 分离"约束信息" vs "约束机制"的贡献
+# ---------------------------------------------------------------------------
+def method_schema_prompt(question, ents, cats, adj, schema, cfg):
+    from env.kg_env import KGEnv
+    env = KGEnv(question, ents, cats, adj, seed=0)
+    actions = []
+    q = question
+
+    SYSTEM_SCHEMA = (
+        "You are a precise graph reasoner executing a relation sequence. "
+        "You MUST follow the schema constraints below. "
+        "Reply with ONLY one JSON object: "
+        '{"relation": "<relation>", "neighbor": "<entity name>"} '
+        "Copy names EXACTLY as given."
+    )
+
+    while not env.done:
+        # 构造带 schema 约束的观测
+        obs = env.observation()
+        req_rel = q["rel_seq"][env.step_i] if env.step_i < len(q["rel_seq"]) else ""
+        ans_type = q["answer_type"]
+        # 获取当前实体的类型
+        cur_type = cats.get(env.cur, "UNKNOWN")
+        # Schema 约束文字(与 C1/C2 相同的信息)
+        schema_text = (
+            f"\n\n--- SCHEMA CONSTRAINTS (MUST FOLLOW) ---\n"
+            f"1. The next relation MUST be '{req_rel}'. "
+            f"Do NOT choose any other relation.\n"
+            f"2. The tail entity type should be compatible with the schema "
+            f"for ({cur_type}, {req_rel}, ?).\n"
+            f"3. The final entity should be of type '{ans_type}'.\n"
+            f"Reject any candidate edge that violates these constraints.\n"
+            f"--- END CONSTRAINTS ---"
+        )
+        full_obs = obs + schema_text
+
+        out = cached_chat(
+            [{"role": "system", "content": SYSTEM_SCHEMA},
+             {"role": "user", "content": full_obs}], 0.0)
+        acts = parse_json_blocks(out)
+        a = acts[0] if acts else {}
+        rec = env.act(a.get("relation", ""), a.get("neighbor", ""))
+        actions.append({"relation": a.get("relation", ""),
+                        "neighbor": a.get("neighbor", "")})
+
+    return {"correct": env.answer_correct, "actions": actions,
+            "final": ents[env.cur], "n_llm_calls": question["hop"]}

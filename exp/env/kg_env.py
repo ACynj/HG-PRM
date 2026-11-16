@@ -21,6 +21,13 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def stable_hash(s) -> int:
+    """跨进程稳定的确定性哈希(替代 Python 进程加盐的 hash())。"""
+    import hashlib
+    return int(hashlib.md5(str(s).encode()).hexdigest()[:8], 16)
+
 MAX_NEIGHBORS = 40
 
 
@@ -45,6 +52,12 @@ class KGEnv:
                  seed: int = 0):
         self.q = question
         self.ents, self.cats, self.adj = ents, cats, adj
+        if seed == 0:
+            # 默认: 确定性种子 (可被 HGPRM_ORDER_SEED 参数化为多顺序协议)
+            import os as _os
+            _osn = _os.environ.get("HGPRM_ORDER_SEED", "0")
+            _key = question["qid"] if _osn == "0" else (question["qid"], _osn)
+            seed = stable_hash(_key) & 0xffff
         self.rng = random.Random(seed)
         self.cur = question["start_id"]
         self.step_i = 0
@@ -54,20 +67,46 @@ class KGEnv:
 
     # ---- 观测 --------------------------------------------------------
     def visible_neighbors(self):
-        """当前实体的邻居列表(截断), 保证黄金邻居在内。"""
+        """当前实体的邻居列表(截断至 MAX_NEIGHBORS)。
+
+        协议: 黄金边(gt_path 名字->ID 解析)保证恒在列表内, 位置由
+        确定性种子随机放置; 其余邻居按 env 种子洗牌填充。
+        """
         gt_next = None
         if self.q.get("gt_path") and self.step_i < len(self.q["gt_path"]):
             gt_next = self.q["gt_path"][self.step_i]
-        gt_pair = (gt_next[1], gt_next[2]) if gt_next else None
+        _rev = getattr(self, "_rev", None)
+        if _rev is None:
+            _rev = self._rev = {v: k for k, v in self.ents.items()}
+        gt_pair = None
+        if gt_next:
+            _tid = _rev.get(gt_next[2])
+            if _tid is not None:
+                gt_pair = (gt_next[1], _tid)
         pairs = list(dict.fromkeys(self.adj[self.cur]))  # 去重保序
-        if gt_pair and gt_pair in pairs:
-            pairs.remove(gt_pair)
-            others = [p for p in pairs if p != gt_pair]
-            self.rng.shuffle(others)
-            keep = [gt_pair] + others[: MAX_NEIGHBORS - 1]
-        else:
-            self.rng.shuffle(pairs)
-            keep = pairs[:MAX_NEIGHBORS]
+        import os as _os
+        _osn = _os.environ.get("HGPRM_ORDER_SEED", "0")
+        _gold_ok = (gt_pair is not None
+                    and any(p == gt_pair for p in pairs))
+        others = [p for p in pairs if p != gt_pair] if _gold_ok else pairs
+        self.rng.shuffle(others)
+        keep = others[:MAX_NEIGHBORS]
+        if _gold_ok and gt_pair not in keep:
+            if keep:
+                keep[-1] = gt_pair  # 金边被截则替换末位, 保证恒含
+            else:
+                keep = [gt_pair]
+        if _gold_ok:
+            import os as _os2
+            if _os2.environ.get("HGPRM_GOLD_FIRST"):
+                rest = [p for p in keep if p != gt_pair]
+                keep = [gt_pair] + rest[:MAX_NEIGHBORS - 1]
+            else:
+                _key = (self.q["qid"], self.step_i) if _osn == "0" else (
+                    self.q["qid"], self.step_i, _osn)
+                rest = [p for p in keep if p != gt_pair]
+                _pos = stable_hash(("pos",) + (_key,)) % (len(rest) + 1)
+                keep = rest[:_pos] + [gt_pair] + rest[_pos:]
         return keep
 
     def observation(self) -> str:
@@ -96,6 +135,23 @@ class KGEnv:
                 f"Available edges:\n" + "\n".join(lines))
 
     # ---- 动作 --------------------------------------------------------
+    def clone(self):
+        """beam 展开用的轻量克隆: 共享只读图结构, 只复制小状态。
+
+        语义与 deepcopy(env) 等价 (ents/cats/adj/q 从不被本类修改),
+        但避免对整图 (aminer 439k 节点) 逐候选深拷贝。
+        """
+        import random as _random
+        e = KGEnv.__new__(KGEnv)
+        e.q = self.q
+        e.ents, e.cats, e.adj = self.ents, self.cats, self.adj
+        e.cur, e.step_i = self.cur, self.step_i
+        e.hop, e.done = self.hop, self.done
+        e.visited = set(self.visited)
+        e.rng = _random.Random()
+        e.rng.setstate(self.rng.getstate())
+        return e
+
     def act(self, relation: str, neighbor_name: str) -> dict:
         """执行一步。返回 {valid, moved, violation, prev, cur}。"""
         nid = self.ename2id.get(neighbor_name, -1)

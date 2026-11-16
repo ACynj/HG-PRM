@@ -34,6 +34,11 @@ PROVIDERS = {
         "base_url": os.environ.get("DMXAPI_BASE_URL", "https://www.dmxapi.cn/v1"),
         "api_key_env": "DMXAPI_API_KEY",
     },
+    # 本地 vLLM 服务 (OpenAI 兼容)
+    "local": {
+        "base_url": os.environ.get("LOCAL_LLM_BASE_URL", "http://localhost:8000/v1"),
+        "api_key_env": "LOCAL_LLM_API_KEY",  # vLLM 不校验, 占位
+    },
     # 硅基流动官方
     "siliconflow": {
         "base_url": os.environ.get("SILICONFLOW_BASE_URL", "https://api.siliconflow.cn/v1"),

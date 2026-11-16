@@ -152,7 +152,7 @@ def main():
 
     fig.savefig(OUT / "fig_reward.pdf", bbox_inches="tight", dpi=300)
     plt.close(fig)
-    print(f"fig_reward.pdf  stepAUC={a1:.3f} trajAUC={a2:.3f}")
+    print(f"fig_reward.pdf sepAUC={a0:.3f} stepAUC={a1:.3f} trajAUC={a2:.3f}")
 
 
 if __name__ == "__main__":
