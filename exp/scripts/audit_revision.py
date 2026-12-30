@@ -82,7 +82,7 @@ d1, d2, p = mcnemar(bm, gr)
 print(f"  [info] McNemar beam vs greedy ord0: +{d1}/-{d2} p={p:.2g}")
 d1, d2, p = mcnemar(bm, tk)
 print(f"  [info] McNemar beam vs tokbon ord0: +{d1}/-{d2} p={p:.2g}")
-check("Qwen beam viol (0.34)", 0.34, viol(load("main", "beam")), tol=0.03)
+check("Qwen beam viol 3-ordering mean (0.34)", 0.34, statistics.mean([viol(load(t, "beam")) for t in ["main", "ord1", "ord2"]]), tol=0.01)
 check("Qwen beam calls (5.9)", 5.9, calls(load("main", "beam")), tol=0.1)
 
 # ======================= Llama / Mistral main =======================
