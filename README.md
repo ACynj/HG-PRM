@@ -2,9 +2,9 @@
 
 **Type-Constrained Verification for LLM Reasoning on Heterogeneous Graphs**
 
-Official code for the TKDE submission *"Graphs as Process Reward Models:
-Type-Constrained Verification for LLM Reasoning on Heterogeneous Graphs"*
-(Zhu, You, Yang, Liu).
+Official code for *"Graphs as Process Reward Models: Type-Constrained
+Verification for LLM Reasoning on Heterogeneous Graphs"* (authors
+withheld during double-anonymized review).
 
 ## Overview
 
@@ -113,12 +113,15 @@ content-hashed and replayed from cache.
 
 ## Citation
 
+The manuscript is under double-anonymized review; author and venue
+details are withheld here until acceptance. Please cite the paper as:
+
 ```bibtex
-@article{zhu2026hgprm,
+@article{hgprm2026,
   title   = {Graphs as Process Reward Models: Type-Constrained Verification
              for LLM Reasoning on Heterogeneous Graphs},
-  author  = {Zhu, Ling and You, Nengjie and Yang, Ze and Liu, Guangyu},
-  journal = {IEEE Transactions on Knowledge and Data Engineering (submission)},
+  author  = {Anonymous (under double-anonymized review)},
+  journal = {Under review},
   year    = {2026}
 }
 ```
