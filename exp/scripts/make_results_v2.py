@@ -88,6 +88,12 @@ def panel_hops(ax, recs):
     for m in order:
         ys = [acc([r for r in recs if r["method"] == m and r["hop"] == h])
               for h in HOPS]
+        if m == "beam_symonly":
+            # 与 HG-PRM 在 hop 2/5 完全重合 → 空心大方块叠在最上层, 重合处可见"框中有圆点"
+            ax.plot(HOPS, ys, marker="s", color=D[m], lw=1.1, ms=6.2,
+                    label=SHORT[m], zorder=7, markerfacecolor="none",
+                    markeredgecolor=D[m], markeredgewidth=1.0)
+            continue
         ax.plot(HOPS, ys, marker=MKR[m], color=D[m],
                 lw=1.6 if m == "beam" else 0.9,
                 ms=4.0 if m == "beam" else 3.0,
@@ -199,8 +205,8 @@ def panel_cost(ax, recs):
                    zorder=5, alpha=0.95)
     # 重合点: w/o LLM 空心方框 + HG-PRM 实心圆
     cx_, cy_, er = pts["beam_symonly"]
-    ax.scatter(cx_, cy_, s=size(er) * 2.1, marker="s", facecolors="none",
-               edgecolors=D["beam_symonly"], lw=0.9, zorder=6)
+    ax.scatter(cx_, cy_, s=size(er) * 3.2, marker="s", facecolors="none",
+               edgecolors=D["beam_symonly"], lw=1.2, zorder=8)
     cx_, cy_, er = pts["beam"]
     ax.scatter(cx_, cy_, s=size(er), color=C["beam"], edgecolor=D["beam"],
                lw=0.9, zorder=7)
