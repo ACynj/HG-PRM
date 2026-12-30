@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 scripts/dpo_seed_run.py — 显式全种子 DPO 单次运行
-用法: python3 dpo_seed_run.py <seed> <gpu> <combined|outcome>
+用法: python3 dpo_seed_run.py <seed> <gpu> <combined|outcome|process>
 seed 同时控制 LoRA 初始化与数据顺序（train_dpo.dpo_run 的 seed 参数）。
 """
 import json
@@ -28,7 +28,9 @@ data = json.load(open(os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "..",
     "outputs", "dpo_data.json")))
 pairs = (data["pairs_process"] + data["pairs_outcome"]
-         if variant == "combined" else data["pairs_outcome"])
+         if variant == "combined"
+         else (data["pairs_process"] if variant == "process"
+               else data["pairs_outcome"]))
 
 tok, model = load_model()
 dpo_run(f"dpo_{variant}_s{seed}", pairs, tok, model, seed=seed)

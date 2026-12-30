@@ -214,7 +214,8 @@ def main():
         viol = sum(r["type_violations"] for r in rs) / n
         calls = sum(r["n_llm_calls"] for r in rs) / n
         print(f"{m}: acc={acc:.1f}% viol={viol:.2f} calls={calls:.1f}")
-    out = ROOT / "outputs" / "results_new_baselines.json"
+    out = ROOT / "outputs" / os.environ.get(
+        "HGPRM_BASELINE_OUT", "results_new_baselines.json")
     out.write_text(json.dumps(results, ensure_ascii=False, indent=1))
     print(f"-> {out}")
 

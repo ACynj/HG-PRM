@@ -1,0 +1,1346 @@
+[
+ {
+  "qid": "WebQTest-128",
+  "n_paths": 3,
+  "exact": true,
+  "hit": true,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-694",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-936",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1607",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1868",
+  "n_paths": 2,
+  "exact": true,
+  "hit": true,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-707",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-51",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1313",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-825",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 3,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1518",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-768",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1985",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 3,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-359",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 4,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1099",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1319",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-612",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 5,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-708",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 3,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-28",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 4,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1152",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1585",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 4,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-782",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1997",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 5,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1250",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1310",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1965",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 34,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1753",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1690",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-139",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 3,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1793",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-2001",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1784",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-762",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1428",
+  "n_paths": 3,
+  "exact": true,
+  "hit": true,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-432",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-455",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 21,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-867",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 41,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-421",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 3,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1044",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 3,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1003",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1118",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 5,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1378",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-312",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-90",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1445",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-221",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 4,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1074",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 3,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-34",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 3,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-349",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 5,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1339",
+  "n_paths": 2,
+  "exact": true,
+  "hit": true,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-322",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 24,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-119",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1227",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 3,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-193",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-990",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 20,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-847",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 12,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-681",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-414",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 4,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-843",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 4,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1124",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1969",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 4,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1741",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1583",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 42,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-161",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 4,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1780",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 4,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1232",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 3,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1544",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 45,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-433",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 5,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1194",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 3,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-305",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 11,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1935",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 3,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1988",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-2003",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 29,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-972",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1854",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1145",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1478",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1028",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1870",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-765",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 7,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1081",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1744",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 3,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-58",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-729",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-943",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1714",
+  "n_paths": 2,
+  "exact": true,
+  "hit": true,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1955",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1858",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1719",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-629",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1894",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 11,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-214",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 4,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1789",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1425",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1148",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 12,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1256",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1977",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 3,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-287",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1976",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 9,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1764",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1106",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 3,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-231",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 3,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1056",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1933",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-812",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 17,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1220",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-661",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 5,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-2005",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 3,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-472",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 3,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1737",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1880",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1175",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-406",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 8,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-613",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 4,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1826",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1303",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 33,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1807",
+  "n_paths": 1,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1461",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1350",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 5,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-650",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 3,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1774",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 3,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-653",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1240",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-578",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 5,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-701",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1577",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 3,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1169",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 4,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1322",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 60,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1522",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 3,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-286",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 3,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1928",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 4,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-110",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1487",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 3,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1539",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 9,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1986",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 47,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-188",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 4,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-109",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 5,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1897",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-577",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-377",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-734",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-479",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1443",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-48",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1587",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1562",
+  "n_paths": 3,
+  "exact": false,
+  "hit": true,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-619",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 6,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1032",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1022",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1205",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-313",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 4,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-68",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1025",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-2009",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-648",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-959",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 3,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-773",
+  "n_paths": 3,
+  "exact": true,
+  "hit": true,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-993",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 2,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1495",
+  "n_paths": 3,
+  "exact": true,
+  "hit": true,
+  "n_terminals": 7,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-191",
+  "n_paths": 3,
+  "exact": true,
+  "hit": true,
+  "n_terminals": 3,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-642",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1263",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 4,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1090",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 8,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-121",
+  "n_paths": 2,
+  "exact": true,
+  "hit": true,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1217",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 4,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1528",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-706",
+  "n_paths": 3,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 3,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-1221",
+  "n_paths": 2,
+  "exact": false,
+  "hit": false,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ },
+ {
+  "qid": "WebQTest-175",
+  "n_paths": 3,
+  "exact": true,
+  "hit": true,
+  "n_terminals": 1,
+  "n_llm_calls": 1
+ }
+]

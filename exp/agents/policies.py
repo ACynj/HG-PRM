@@ -241,6 +241,10 @@ def symbolic_score(question, schema: Schema, ents, cats, adj,
         frontier = {t for n2 in frontier for (_, t) in adj[n2]}
         if any(cats.get(x) == question["answer_type"] for x in frontier):
             c3 = True
+    # 严格合取变体 (审稿人 R2[3]/R3#3 消融): min(C1,C2,C3), 违反任一检查即 0
+    import os as _os
+    if _os.environ.get("HGPRM_SYM_MODE") == "min":
+        return float(min(c1, rel_ok, c3))
     return 0.4 * c1 + 0.3 * rel_ok + 0.3 * c3
 
 

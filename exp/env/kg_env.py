@@ -107,6 +107,23 @@ class KGEnv:
                 rest = [p for p in keep if p != gt_pair]
                 _pos = stable_hash(("pos",) + (_key,)) % (len(rest) + 1)
                 keep = rest[:_pos] + [gt_pair] + rest[_pos:]
+            # --- 金边丢弃鲁棒性协议 (R1#1/R2[5]/R3#5) ---
+            # 以概率 p 将金边从候选列表移除 (确定性种子: 题号×步数×排序种子),
+            # 空位由被截断的普通邻居回填 → 列表长度不泄漏金边是否在场。
+            _dp = _os2.environ.get("HGPRM_GOLD_DROPOUT", "")
+            if _dp:
+                _p = float(_dp)
+                if _p > 0.0:
+                    _okey = (self.q["qid"], self.step_i) if _osn == "0" else (
+                        self.q["qid"], self.step_i, _osn)
+                    _u = stable_hash(("goldrop",) + (_okey,)) % 10**8 / 10**8
+                    if _u < _p:
+                        keep = [pp for pp in keep if pp != gt_pair]
+                        for _bf in others:
+                            if len(keep) >= MAX_NEIGHBORS:
+                                break
+                            if _bf not in keep:
+                                keep.append(_bf)
         return keep
 
     def observation(self) -> str:
