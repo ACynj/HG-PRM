@@ -272,13 +272,16 @@ def method_beam(question, ents, cats, adj, schema, cfg):
             required_rel = (None if question.get("protocol") in ("open", "openqa")
                             else question["rel_seq"][env.step_i])
             # 候选池: (开放协议) 全部邻居 ∪ LLM 提议; (受控) 必需关系邻居 ∪ 提议
+            # 池上限: HGPRM_POOL 环境变量 (默认 8; 金边丢弃鲁棒性实验用全池)
+            import os as _osp
+            _pool_cap = int(_osp.environ.get("HGPRM_POOL", "8"))
             if required_rel is None:
                 same_rel = [(r, ents[t]) for (r, t) in
-                            env.visible_neighbors()][:8]
+                            env.visible_neighbors()][:_pool_cap]
             else:
                 same_rel = [(required_rel, ents[t])
                             for (r, t) in env.visible_neighbors()
-                            if r == required_rel][:8]
+                            if r == required_rel][:_pool_cap]
             out = cached_chat(_msg(env.observation(), SYSTEM_PROPOSE), 0.0)
             n_calls += 1
             llm_cands = parse_json_blocks(out)[:k]
