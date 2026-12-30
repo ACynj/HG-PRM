@@ -114,6 +114,57 @@ SYSTEM_PROPOSE = (
 )
 
 
+# ---- 提示词变体 (审稿 R4-5 扫描): 指令改写 ins2 / ins3 ---------------------
+SYSTEM_STEP_ALT = {
+    "ins2": ("You are navigating a knowledge graph by following a pre-specified "
+             "sequence of relations, one edge per step. At each step you see the "
+             "current entity and its outgoing edges; decide which single edge to "
+             "take next. Answer with exactly one JSON object and nothing else: "
+             '{"relation": "<relation>", "neighbor": "<entity name>"} '
+             "Copy both strings exactly as they appear in the edge list."),
+    "ins3": ("Act as a careful graph-traversal agent. At every step, choose one "
+             "outgoing edge of the current node so that the required relation "
+             "order is respected. Output only a single JSON line of the form "
+             '{"relation": ..., "neighbor": ...} '
+             "with no explanation and no extra keys; copy relation and neighbor "
+             "names verbatim from the available edges."),
+    "ins4": ("Task: walk through a knowledge graph along a given, ordered list of relations, "
+             "one edge at a time. You are shown the current node and every edge leaving it. "
+             "Pick the one edge that best continues the required relation order and return it as "
+             "one JSON object with the keys relation and neighbor. Copy the relation and the "
+             "neighbor name character-for-character from the edge list (do not add anything)."),
+}
+SYSTEM_PROPOSE_ALT = {
+    "ins2": ("You are navigating a knowledge graph by following a pre-specified "
+             "sequence of relations. Given the current entity and its outgoing "
+             "edges, list the most promising edges for the next step, best first. "
+             "Answer with only a JSON array (at most 4 objects): "
+             '[{"relation": "...", "neighbor": "...", "score": 0.0-1.0}, ...] '
+             "Copy names exactly as given."),
+    "ins3": ("Act as a careful graph-traversal agent. From the current node's "
+             "outgoing edges, rank the best next moves for the required relation "
+             "order. Return only a JSON array (max 4 items) of "
+             '{"relation": ..., "neighbor": ..., "score": ...} '
+             "with verbatim names and no commentary."),
+    "ins4": ("Task: walk through a knowledge graph along a given, ordered list of relations. "
+             "From the current node's outgoing edges, list the best next moves in decreasing "
+             "order of promise (at most 4). Return one JSON array of objects with keys relation, "
+             "neighbor and score. Copy relation and neighbor names character-for-character from "
+             "the edge list (do not add anything)."),
+}
+
+
+def _sys_prompts():
+    """返回 (step_system, propose_system), 按 HGPRM_PROMPT_VARIANT 选择改写版本。"""
+    import os
+    v = set(os.environ.get("HGPRM_PROMPT_VARIANT", "").split("+"))
+    step, prop = SYSTEM_STEP, SYSTEM_PROPOSE
+    for k in v:
+        step = SYSTEM_STEP_ALT.get(k, step)
+        prop = SYSTEM_PROPOSE_ALT.get(k, prop)
+    return step, prop
+
+
 def _msg(obs, system):
     return [{"role": "system", "content": system},
             {"role": "user", "content": obs}]
@@ -132,7 +183,7 @@ def run_trajectory(question, ents, cats, adj, schema: Schema, temperature,
         obs = env.observation()
         if nonce:
             obs = obs + f"\n[sampling run {nonce}]"
-        out = cached_chat(_msg(obs, SYSTEM_STEP), temperature)
+        out = cached_chat(_msg(obs, _sys_prompts()[0]), temperature)
         acts = parse_json_blocks(out)
         a = acts[0] if acts else {}
         rec = env.act(a.get("relation", ""), a.get("neighbor", ""))
@@ -282,7 +333,7 @@ def method_beam(question, ents, cats, adj, schema, cfg):
                 same_rel = [(required_rel, ents[t])
                             for (r, t) in env.visible_neighbors()
                             if r == required_rel][:_pool_cap]
-            out = cached_chat(_msg(env.observation(), SYSTEM_PROPOSE), 0.0)
+            out = cached_chat(_msg(env.observation(), _sys_prompts()[1]), 0.0)
             n_calls += 1
             llm_cands = parse_json_blocks(out)[:k]
             llm_scores = {}
@@ -392,7 +443,7 @@ def method_beam_variant(question, ents, cats, adj, schema, cfg, mode):
                 same_rel = [(required_rel, ents[t])
                             for (r, t) in env.visible_neighbors()
                             if r == required_rel][:8]
-                out = cached_chat(_msg(env.observation(), SYSTEM_PROPOSE), 0.0)
+                out = cached_chat(_msg(env.observation(), _sys_prompts()[1]), 0.0)
                 n_calls += 1
                 llm_scores = {}
                 for c in parse_json_blocks(out)[:k]:

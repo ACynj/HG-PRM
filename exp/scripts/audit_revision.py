@@ -222,6 +222,46 @@ for var, (es, eh, ev, ssd, hsd) in {"outcome": (83.7, 64.8, 0.47, 1.4, 6.2), "pr
     check(f"Fig4b {var} seen std", ssd, statistics.stdev(r[1] for r in runs), tol=0.1)
     check(f"Fig4b {var} held std", hsd, statistics.stdev(r[2] for r in runs), tol=0.1)
 
+# ======================= Prompt-context sweep (R4-5; tab:promptsweep) =======================
+ps = json.loads((OUT / "prompt_sweep_summary.json").read_text())
+T = ps["table"]
+exp_ps = {"main": (38.8, 41.2, 63.1, 83.8, 0.375), "prompt_ins2": (25.6, 35.0, 51.2, 79.4, 0.36),
+          "prompt_ins3": (1.2, 3.8, 10.6, 82.5, 0.34), "prompt_ins4": (15.0, 17.5, 30.6, 83.1, 0.33),
+          "prompt_q2": (29.4, 31.9, 51.9, 80.6, 0.35), "prompt_q3": (42.5, 46.2, 64.4, 79.4, 0.37),
+          "prompt_amb_notype": (46.2, 50.6, 70.6, 83.8, 0.29), "prompt_amb_nohint": (14.4, 20.0, 35.6, 80.6, 0.34)}
+for tag, (g, sc_, tk, bm, v) in exp_ps.items():
+    r = T[tag]
+    check(f"Sweep {tag} greedy", g, r["greedy"]["acc"]); check(f"Sweep {tag} SC", sc_, r["sc"]["acc"])
+    check(f"Sweep {tag} TokBoN", tk, r["tokbon"]["acc"]); check(f"Sweep {tag} HG-PRM", bm, r["beam"]["acc"])
+    check(f"Sweep {tag} HG-PRM viol", v, r["beam"]["viol"], tol=0.005)
+sp = ps["spread"]
+check("Sweep HG-PRM range (4.4)", 4.4, sp["beam"]["range"])
+check("Sweep greedy range (45.0)", 45.0, sp["greedy"]["range"])
+check("Sweep SC range (46.9)", 46.9, sp["sc"]["range"])
+check("Sweep TokBoN range (60.0)", 60.0, sp["tokbon"]["range"])
+check("Sweep HG-PRM min (79.4)", 79.4, sp["beam"]["min"]); check("Sweep HG-PRM max (83.8)", 83.8, sp["beam"]["max"])
+mg = ps["margins"]
+check("Sweep min margin beam-greedy (36.9)", 36.9, min(v["beam-greedy"] for v in mg.values()))
+check("Sweep max margin beam-greedy (81.2)", 81.2, max(v["beam-greedy"] for v in mg.values()))
+check("Sweep max p vs greedy (5.5e-12)", 5.5e-12, max(v["vs_greedy"][2] for v in ps["mcnemar"].values()), tol=1e-12)
+check("Sweep max p vs TokBoN (1.5e-3)", 1.5e-3, max(v["vs_tokbon"][2] for v in ps["mcnemar"].values()), tol=1e-4)
+ins3 = list({(r["method"], r["qid"]): r for r in [json.loads(l) for l in (OUT / "results_prompt_ins3.jsonl").read_text().splitlines()] if "error" not in r}.values())
+check("Sweep ins3 greedy viol (3.23)", 3.23, viol([r for r in ins3 if r["method"] == "greedy"]), tol=0.01)
+
+# ======================= RoG head-to-head on WebQSP (R1-7/R3-6; tab:rog) =======================
+re_ = json.loads((OUT / "rog_eval_plan_168.json").read_text())["summary"]
+check("RoG union lenient (85.1)", 85.1, re_["rog_union_rogmetric"])
+check("RoG strict majority (59.5)", 59.5, re_["rog_majority_rogmetric"])
+check("RoG strict first (54.2)", 54.2, re_["rog_first_rogmetric"])
+check("RoG grounded paths all C1-conformant (100)", 100.0, re_["frac_steps_conform"])
+check("Ours greedy lenient (36.3)", 36.3, re_["ours"]["greedy"]["visit_based_hits1"])
+check("Ours greedy strict (23.8)", 23.8, re_["ours"]["greedy"]["final_exact_hits1"])
+check("Ours HG-PRM lenient (56.0)", 56.0, re_["ours"]["beam"]["visit_based_hits1"])
+check("Ours HG-PRM strict (49.4)", 49.4, re_["ours"]["beam"]["final_exact_hits1"])
+check("Ours HG-PRM viol (0.01)", 0.01, re_["ours"]["beam"]["viol_per_q"], tol=0.005)
+check("Ours HG-PRM calls (7.0)", 7.0, re_["ours"]["beam"]["calls_per_q"], tol=0.1)
+check("Ours greedy calls (4.0)", 4.0, re_["ours"]["greedy"]["calls_per_q"], tol=0.1)
+
 # ======================= Report =======================
 print()
 npass = sum(1 for r in results if r[0])

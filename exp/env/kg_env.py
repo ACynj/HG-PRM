@@ -127,10 +127,19 @@ class KGEnv:
         return keep
 
     def observation(self) -> str:
+        import os as _os
         q = self.q
+        # 提示词/上下文变体 (审稿 R4-5 扫描): HGPRM_PROMPT_VARIANT 可用 "+" 组合
+        #   q2 / q3          问题头的改写 (linguistic variation)
+        #   amb_notype       候选边不显示 [类型] 注释 (context ambiguity)
+        #   amb_nohint       问题头不给出答案类型提示 (context ambiguity)
+        flags = set(_os.environ.get("HGPRM_PROMPT_VARIANT", "").split("+"))
+        show_types = "amb_notype" not in flags
         neigh = self.visible_neighbors()
-        lines = [f"- ({r}) -> {self.ents[t]} [{self.cats[t]}]"
+        lines = [f"- ({r}) -> {self.ents[t]}" +
+                 (f" [{self.cats[t]}]" if show_types else "")
                  for (r, t) in neigh]
+        hint = "" if "amb_nohint" in flags else None
         if q.get("protocol") == "openqa":
             head = (f"Question: {q['question']}\nAnswer it by navigating "
                     f"the knowledge graph: starting from '{q['start']}', "
@@ -141,14 +150,31 @@ class KGEnv:
                     f"({self.cats[q['start_id']]}), reach any entity of type "
                     f"'{q['answer_type']}' in exactly {q['hop']} steps by "
                     f"following edges. Choose the best edge at each step.\n")
+        elif "q2" in flags:
+            head = (f"Question: Your starting node is '{q['start']}'. "
+                    f"Walk the graph by taking these relations one after "
+                    f"another: {', then '.join(q['rel_seq'])}. "
+                    + (hint if hint is not None else
+                       f"Stop on a node whose type is '{q['answer_type']}'.")
+                    + "\n")
+        elif "q3" in flags:
+            head = (f"Question: Beginning at '{q['start']}', traverse the "
+                    f"relation chain {' → '.join(q['rel_seq'])} in exactly "
+                    f"the order given. "
+                    + (hint if hint is not None else
+                       f"The node you end on must have type '{q['answer_type']}'.")
+                    + "\n")
         else:
             head = (f"Question: Start at entity '{q['start']}'. Follow these "
                     f"relations in order: {' -> '.join(q['rel_seq'])}. "
-                    f"The final entity should be of type "
-                    f"'{q['answer_type']}'.\n")
+                    + (hint if hint is not None else
+                       f"The final entity should be of type "
+                       f"'{q['answer_type']}'.") + "\n")
+        cur = f"{self.ents[self.cur]}" + (
+            f" [{self.cats[self.cur]}]" if show_types else "")
         return (head +
-                f"You are currently at: {self.ents[self.cur]} "
-                f"[{self.cats[self.cur]}] (step {self.step_i + 1}/{q['hop']})\n"
+                f"You are currently at: {cur} "
+                f"(step {self.step_i + 1}/{q['hop']})\n"
                 f"Available edges:\n" + "\n".join(lines))
 
     # ---- 动作 --------------------------------------------------------
