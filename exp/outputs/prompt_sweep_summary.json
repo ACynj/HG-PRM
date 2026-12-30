@@ -1,0 +1,358 @@
+{
+ "table": {
+  "main": {
+   "name": "Original prompt (base)",
+   "cat": "base",
+   "greedy": {
+    "acc": 38.75,
+    "viol": 1.55625,
+    "n": 160
+   },
+   "sc": {
+    "acc": 41.25,
+    "viol": 1.65625,
+    "n": 160
+   },
+   "tokbon": {
+    "acc": 63.125,
+    "viol": 1.4125,
+    "n": 160
+   },
+   "beam": {
+    "acc": 83.75,
+    "viol": 0.375,
+    "n": 160
+   }
+  },
+  "prompt_ins2": {
+   "name": "Instruction paraphrase 1",
+   "cat": "instruction",
+   "greedy": {
+    "acc": 25.625,
+    "viol": 1.85,
+    "n": 160
+   },
+   "sc": {
+    "acc": 35.0,
+    "viol": 1.8375,
+    "n": 160
+   },
+   "tokbon": {
+    "acc": 51.25,
+    "viol": 1.65625,
+    "n": 160
+   },
+   "beam": {
+    "acc": 79.375,
+    "viol": 0.35625,
+    "n": 160
+   }
+  },
+  "prompt_ins3": {
+   "name": "Instruction paraphrase 2 (no verbatim-copy instruction)",
+   "cat": "instruction",
+   "greedy": {
+    "acc": 1.25,
+    "viol": 3.23125,
+    "n": 160
+   },
+   "sc": {
+    "acc": 3.75,
+    "viol": 3.11875,
+    "n": 160
+   },
+   "tokbon": {
+    "acc": 10.625,
+    "viol": 2.96875,
+    "n": 160
+   },
+   "beam": {
+    "acc": 82.5,
+    "viol": 0.34375,
+    "n": 160
+   }
+  },
+  "prompt_ins4": {
+   "name": "Instruction paraphrase 3",
+   "cat": "instruction",
+   "greedy": {
+    "acc": 15.0,
+    "viol": 2.65,
+    "n": 160
+   },
+   "sc": {
+    "acc": 17.5,
+    "viol": 2.55625,
+    "n": 160
+   },
+   "tokbon": {
+    "acc": 30.625,
+    "viol": 2.40625,
+    "n": 160
+   },
+   "beam": {
+    "acc": 83.125,
+    "viol": 0.33125,
+    "n": 160
+   }
+  },
+  "prompt_q2": {
+   "name": "Question paraphrase 1",
+   "cat": "question",
+   "greedy": {
+    "acc": 29.375,
+    "viol": 1.64375,
+    "n": 160
+   },
+   "sc": {
+    "acc": 31.875,
+    "viol": 1.65,
+    "n": 160
+   },
+   "tokbon": {
+    "acc": 51.875,
+    "viol": 1.5375,
+    "n": 160
+   },
+   "beam": {
+    "acc": 80.625,
+    "viol": 0.35,
+    "n": 160
+   }
+  },
+  "prompt_q3": {
+   "name": "Question paraphrase 2",
+   "cat": "question",
+   "greedy": {
+    "acc": 42.5,
+    "viol": 1.31875,
+    "n": 160
+   },
+   "sc": {
+    "acc": 46.25,
+    "viol": 1.4,
+    "n": 160
+   },
+   "tokbon": {
+    "acc": 64.375,
+    "viol": 1.3,
+    "n": 160
+   },
+   "beam": {
+    "acc": 79.375,
+    "viol": 0.36875,
+    "n": 160
+   }
+  },
+  "prompt_amb_notype": {
+   "name": "Ambiguous context: neighbor types hidden",
+   "cat": "ambiguity",
+   "greedy": {
+    "acc": 46.25,
+    "viol": 0.1125,
+    "n": 160
+   },
+   "sc": {
+    "acc": 50.625,
+    "viol": 0.125,
+    "n": 160
+   },
+   "tokbon": {
+    "acc": 70.625,
+    "viol": 0.14375,
+    "n": 160
+   },
+   "beam": {
+    "acc": 83.75,
+    "viol": 0.2875,
+    "n": 160
+   }
+  },
+  "prompt_amb_nohint": {
+   "name": "Ambiguous context: answer-type hint removed",
+   "cat": "ambiguity",
+   "greedy": {
+    "acc": 14.375,
+    "viol": 2.05,
+    "n": 160
+   },
+   "sc": {
+    "acc": 20.0,
+    "viol": 2.13125,
+    "n": 160
+   },
+   "tokbon": {
+    "acc": 35.625,
+    "viol": 1.96875,
+    "n": 160
+   },
+   "beam": {
+    "acc": 80.625,
+    "viol": 0.34375,
+    "n": 160
+   }
+  }
+ },
+ "spread": {
+  "greedy": {
+   "mean": 26.640625,
+   "min": 1.25,
+   "max": 46.25,
+   "range": 45.0,
+   "n_ctx": 8
+  },
+  "sc": {
+   "mean": 30.78125,
+   "min": 3.75,
+   "max": 50.625,
+   "range": 46.875,
+   "n_ctx": 8
+  },
+  "tokbon": {
+   "mean": 47.265625,
+   "min": 10.625,
+   "max": 70.625,
+   "range": 60.0,
+   "n_ctx": 8
+  },
+  "beam": {
+   "mean": 81.640625,
+   "min": 79.375,
+   "max": 83.75,
+   "range": 4.375,
+   "n_ctx": 8
+  }
+ },
+ "margins": {
+  "main": {
+   "beam-greedy": 45.0,
+   "beam-tokbon": 20.625
+  },
+  "prompt_ins2": {
+   "beam-greedy": 53.75,
+   "beam-tokbon": 28.125
+  },
+  "prompt_ins3": {
+   "beam-greedy": 81.25,
+   "beam-tokbon": 71.875
+  },
+  "prompt_ins4": {
+   "beam-greedy": 68.125,
+   "beam-tokbon": 52.5
+  },
+  "prompt_q2": {
+   "beam-greedy": 51.25,
+   "beam-tokbon": 28.75
+  },
+  "prompt_q3": {
+   "beam-greedy": 36.875,
+   "beam-tokbon": 15.0
+  },
+  "prompt_amb_notype": {
+   "beam-greedy": 37.5,
+   "beam-tokbon": 13.125
+  },
+  "prompt_amb_nohint": {
+   "beam-greedy": 66.25,
+   "beam-tokbon": 45.0
+  }
+ },
+ "mcnemar": {
+  "main": {
+   "vs_greedy": [
+    76,
+    4,
+    2.7577887293885173e-18
+   ],
+   "vs_tokbon": [
+    42,
+    9,
+    3.3888279489246997e-06
+   ]
+  },
+  "prompt_ins2": {
+   "vs_greedy": [
+    95,
+    9,
+    2.985745088286603e-19
+   ],
+   "vs_tokbon": [
+    58,
+    13,
+    6.26942884485106e-08
+   ]
+  },
+  "prompt_ins3": {
+   "vs_greedy": [
+    130,
+    0,
+    1.4693679385278594e-39
+   ],
+   "vs_tokbon": [
+    118,
+    3,
+    2.222056719664464e-31
+   ]
+  },
+  "prompt_ins4": {
+   "vs_greedy": [
+    111,
+    2,
+    1.2406840701742573e-30
+   ],
+   "vs_tokbon": [
+    88,
+    4,
+    1.1809998494304827e-21
+   ]
+  },
+  "prompt_q2": {
+   "vs_greedy": [
+    87,
+    5,
+    2.104348366907826e-20
+   ],
+   "vs_tokbon": [
+    57,
+    11,
+    1.2750032374450517e-08
+   ]
+  },
+  "prompt_q3": {
+   "vs_greedy": [
+    69,
+    10,
+    5.544696639021875e-12
+   ],
+   "vs_tokbon": [
+    39,
+    15,
+    0.0014962588853935088
+   ]
+  },
+  "prompt_amb_notype": {
+   "vs_greedy": [
+    63,
+    3,
+    1.3002836654618655e-15
+   ],
+   "vs_tokbon": [
+    30,
+    9,
+    0.0010650196345523
+   ]
+  },
+  "prompt_amb_nohint": {
+   "vs_greedy": [
+    107,
+    1,
+    6.717643646022679e-31
+   ],
+   "vs_tokbon": [
+    77,
+    5,
+    1.2046380153120002e-17
+   ]
+  }
+ }
+}

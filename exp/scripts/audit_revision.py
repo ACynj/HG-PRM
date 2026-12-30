@@ -261,6 +261,20 @@ check("Ours HG-PRM strict (49.4)", 49.4, re_["ours"]["beam"]["final_exact_hits1"
 check("Ours HG-PRM viol (0.01)", 0.01, re_["ours"]["beam"]["viol_per_q"], tol=0.005)
 check("Ours HG-PRM calls (7.0)", 7.0, re_["ours"]["beam"]["calls_per_q"], tol=0.1)
 check("Ours greedy calls (4.0)", 4.0, re_["ours"]["greedy"]["calls_per_q"], tol=0.1)
+# 全测试集 (1,628 题) 复现; C1 只在两端有类型的步上统计 (其余为无法判定, 不是违反)
+ra = json.loads((OUT / "rog_eval_plan_all.json").read_text())["summary"]
+check_eq("RoG full-test n (1628)", 1628, ra["n"])
+check("RoG full-test lenient (84.9)", 84.9, ra["rog_union_rogmetric"])
+check("RoG full-test strict majority (61.6)", 61.6, ra["rog_majority_rogmetric"])
+check("RoG full-test strict first (60.4)", 60.4, ra["rog_first_rogmetric"])
+check("RoG full-test typed steps (31%)", 31.0, ra["frac_steps_typed"], tol=0.5)
+check("RoG full-test typed steps conform (93%)", 93.0, ra["typed_steps_conform"], tol=0.5)
+check("RoG full-test fully-typed paths conform (91%)", 91.0, ra["fully_typed_paths_conform"], tol=0.5)
+for tex in ["main.tex", "main_marked.tex"]:
+    mt = (ROOT.parent / "ipm_submit" / tex).read_text()
+    for s in ["84.9\\% lenient (61.6\\% strict", "60.4\\% for the first path", "1{,}628-question",
+              "only 31\\%\nof grounded steps", "93\\% of\nthose typed steps", "91\\% of fully typed paths"]:
+        check_eq(f"{tex} contains RoG full-test text '{s[:28]}'", True, s in mt)
 
 # ======================= Report =======================
 print()

@@ -229,6 +229,21 @@ def evaluate(rows, plans, subset, schema, ntype, oracle=False):
                     return False
             return True
         conf = [(k, p, t) for (k, p, t) in grounded if conform(p)]
+        # 全测试集上多数题的实体不在本文的类型图里 (无法判定 ≠ 违反): 只在 "两端都有类型" 的步上统计 C1
+        n_steps = n_typed = n_tc = n_ft = n_ftc = 0
+        for (_, p, _) in grounded:
+            all_typed = True
+            for (h, rel, t) in p:
+                n_steps += 1
+                if h in ntype and t in ntype:
+                    n_typed += 1
+                    ok = ntype[t] in schema.get((ntype[h], rel), set()) or \
+                        ntype[h] in schema.get((ntype[t], rel), set())
+                    n_tc += ok
+                else:
+                    all_typed = False
+            if all_typed:
+                n_ft += 1; n_ftc += conform(p)
         # HG-PRM 校验 = C1 过滤 (只保留类型合法的落地路径); 聚合规则与 RoG 基线完全相同
         # (majority / union), 以便把"校验"的效果与"聚合方式"分离. 无路径通过则回退到全部.
         pool = conf if conf else grounded
@@ -236,6 +251,8 @@ def evaluate(rows, plans, subset, schema, ntype, oracle=False):
         v_union = " ".join(t for (_, _, t) in pool)
         rec = {"id": qid, "n_rules": len(rules), "n_grounded": len(grounded),
                "n_conform": len(conf), "terminals": terminals[:20],
+               "n_steps": n_steps, "n_steps_typed": n_typed, "n_steps_typed_conform": n_tc,
+               "n_paths_fully_typed": n_ft, "n_paths_fully_typed_conform": n_ftc,
                "rog_union_rogmetric": any(rog_match(union_rog, g) for g in gold),
                "rog_first_rogmetric": bool(first) and any(rog_match(first, g) for g in gold),
                "rog_majority_rogmetric": bool(majority) and any(rog_match(majority, g) for g in gold),
@@ -253,6 +270,12 @@ def evaluate(rows, plans, subset, schema, ntype, oracle=False):
     summary["frac_any_conform"] = round(100 * sum(1 for r in res if r["n_conform"] > 0) / len(res), 1)
     summary["frac_steps_conform"] = round(
         100 * sum(r["n_conform"] for r in res) / max(1, sum(r["n_grounded"] for r in res)), 1)
+    S = lambda k: sum(r[k] for r in res)  # noqa: E731
+    summary["frac_steps_typed"] = round(100 * S("n_steps_typed") / max(1, S("n_steps")), 1)
+    summary["typed_steps_conform"] = round(100 * S("n_steps_typed_conform") / max(1, S("n_steps_typed")), 1)
+    summary["fully_typed_paths_conform"] = round(
+        100 * S("n_paths_fully_typed_conform") / max(1, S("n_paths_fully_typed")), 1)
+    summary["n_paths_fully_typed"] = S("n_paths_fully_typed")
     return summary, res
 
 

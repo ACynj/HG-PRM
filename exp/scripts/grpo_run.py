@@ -10,7 +10,8 @@ scripts/grpo_run.py — 审稿 R1-5: on-policy GRPO (group-relative policy optim
            process  = 各步可部署符号分 r_sym (C1/C2/C3) 的均值     —— 过程奖励 (无需答案)
            mixed    = outcome + process
  adv    : 组内相对 (同题 G 条轨迹) A_i = (r_i - mean) / (std + eps), 整条轨迹共享 (GRPO)
- loss   : token 级 clipped surrogate (on-policy, 每轮一次更新) + β·KL(π‖π_ref) (k3 估计),
+ loss   : token 级 clipped surrogate (每轮按 MINI 条轨迹一个 minibatch 更新, 默认 32; HGPRM_GRPO_MINI=0 为整批一次更新)
+           + β·KL(π‖π_ref) (k3 估计),
            π_ref = 关闭 LoRA 的基座 (无需第二个模型)
 用法:  python3 scripts/grpo_run.py <seed> <outcome|process|mixed> <iters> <gpu> [G] [train_json]
 """
@@ -165,41 +166,67 @@ def k3(lp_pol, lp_ref):
     return (d.exp() - d - 1.0)
 
 
+MINI = int(os.environ.get("HGPRM_GRPO_MINI", "32"))      # 每个 optimizer step 的轨迹数; 0 = 整批一次更新
+EPOCHS = int(os.environ.get("HGPRM_GRPO_EPOCHS", "1"))   # 每轮 rollout 数据重复使用的 epoch 数
+
+
 def update(model, samples, optimizer):
-    """samples: list of dict(prompt_ids, action_ids, adv). 一次 on-policy 更新 (梯度累积)."""
+    """samples: list of dict(prompt_ids, action_ids, adv).
+    MINI > 0 (标准 GRPO 的 minibatch 更新): 先 no_grad 算好 π_ref 与更新前策略 π_old 的 token logprob,
+      然后每 MINI 条轨迹做一次 clipped-surrogate 更新, ratio = π_θ / π_old (同一轮内后续 minibatch 已是轻微 off-policy, 由 clip 兜住).
+    MINI = 0: 整批梯度累积后只更新一次 (ratio ≡ 1)."""
     model.train()
-    optimizer.zero_grad(set_to_none=True)
-    total_tok = sum(len(s["action_ids"]) for s in samples)
-    stats = {"pg": 0.0, "kl": 0.0, "ent": 0.0}
-    for i in range(0, len(samples), TRAIN_MICRO):
-        mb = samples[i:i + TRAIN_MICRO]
-        mb = [s for s in mb if len(s["action_ids"]) > 0]
-        if not mb:
-            continue
-        with torch.no_grad():
-            with model.disable_adapter():
-                ref_lp = seq_logprobs(model, [(s["prompt_ids"], s["action_ids"]) for s in mb], "cuda")
+    samples = [s for s in samples if len(s["action_ids"]) > 0]
+    chunks = [samples[i:i + TRAIN_MICRO] for i in range(0, len(samples), TRAIN_MICRO)]
+    with torch.no_grad():
+        with model.disable_adapter():
+            for ch in chunks:
+                for s, l in zip(ch, seq_logprobs(model, [(s["prompt_ids"], s["action_ids"]) for s in ch], "cuda")):
+                    s["ref_lp"] = l
+        if MINI > 0:
+            for ch in chunks:
+                for s, l in zip(ch, seq_logprobs(model, [(s["prompt_ids"], s["action_ids"]) for s in ch], "cuda")):
+                    s["old_lp"] = l
+
+    def loss_on(mb, ntok):
         pol_lp = seq_logprobs(model, [(s["prompt_ids"], s["action_ids"]) for s in mb], "cuda")
-        loss = None
-        for s, lp, rl in zip(mb, pol_lp, ref_lp):
-            adv = s["adv"]
-            if abs(adv) < 1e-8:
-                continue
-            ratio = (lp - s["old_lp"].to(lp.device)).exp() if "old_lp" in s else torch.ones_like(lp)
-            un = ratio * adv
-            cl = torch.clamp(ratio, 1.0 - 0.2, 1.0 + 0.2) * adv
-            pg = -torch.min(un, cl)
-            kl = k3(lp, rl)
-            ent = -(lp.exp() * lp).sum()
-            term = (pg.sum() + BETA_KL * kl.sum()) / total_tok
+        loss, pg_s, kl_s = None, 0.0, 0.0
+        for s, lp in zip(mb, pol_lp):
+            kl = k3(lp, s["ref_lp"].to(lp.device))
+            term = BETA_KL * kl.sum() / ntok
+            if abs(s["adv"]) > 1e-8:
+                ratio = (lp - s["old_lp"].to(lp.device)).exp() if "old_lp" in s else torch.ones_like(lp)
+                un = ratio * s["adv"]
+                cl = torch.clamp(ratio, 1.0 - 0.2, 1.0 + 0.2) * s["adv"]
+                term = term - torch.min(un, cl).sum() / ntok
+                pg_s += float((-s["adv"] * lp.detach()).sum()) / ntok
+            kl_s += float(kl.detach().sum()) / ntok
             loss = term if loss is None else loss + term
-        if loss is not None:
-            loss.backward()
-        with torch.no_grad():
-            stats["pg"] += float(sum((-s["adv"] * lp.detach()).sum() for s, lp in zip(mb, pol_lp))) / total_tok
-            stats["kl"] += float(sum(k3(lp.detach(), rl).sum() for lp, rl in zip(pol_lp, ref_lp))) / total_tok
-    torch.nn.utils.clip_grad_norm_([p for p in model.parameters() if p.requires_grad], 1.0)
-    optimizer.step()
+        return loss, pg_s, kl_s
+
+    stats = {"pg": 0.0, "kl": 0.0, "steps": 0}
+    w_tot = 0.0
+    params = [p for p in model.parameters() if p.requires_grad]
+    for _ep in range(EPOCHS if MINI > 0 else 1):
+        order = list(range(len(samples)))
+        if MINI > 0:
+            random.shuffle(order)
+        for i in range(0, len(order), MINI if MINI > 0 else len(order)):
+            mb = [samples[j] for j in order[i:i + (MINI if MINI > 0 else len(order))]]
+            ntok = sum(len(s["action_ids"]) for s in mb)
+            optimizer.zero_grad(set_to_none=True)
+            for k in range(0, len(mb), TRAIN_MICRO):
+                loss, pg_s, kl_s = loss_on(mb[k:k + TRAIN_MICRO], ntok)
+                if loss is not None:
+                    loss.backward()
+                stats["pg"] += pg_s * ntok
+                stats["kl"] += kl_s * ntok
+            w_tot += ntok
+            torch.nn.utils.clip_grad_norm_(params, 1.0)
+            optimizer.step()
+            stats["steps"] += 1
+    stats["pg"] /= max(w_tot, 1.0)
+    stats["kl"] /= max(w_tot, 1.0)
     return stats
 
 
@@ -245,7 +272,7 @@ def main():
         rec = {"iter": it, "sampled_acc": round(acc, 1), "mean_sym": round(msym, 3),
                "mean_r": round(float(np.mean([t["r"] for t in trajs])), 3),
                "frac_nonzero_adv": round(float(np.mean([abs(s["adv"]) > 1e-8 for s in samples])), 3),
-               "pg": round(stats["pg"], 4), "kl": round(stats["kl"], 4),
+               "pg": round(stats["pg"], 4), "kl": round(stats["kl"], 4), "steps": stats["steps"],
                "secs": round(time.time() - t0)}
         log.append(rec)
         print(json.dumps(rec), flush=True)
