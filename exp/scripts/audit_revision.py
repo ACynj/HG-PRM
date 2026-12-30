@@ -176,6 +176,52 @@ for m, exp in [("greedy", 42.5), ("tokbon", 69.4), ("beam", 83.8)]:
     if rs:
         check(f"72B {m}", exp, acc(rs))
 
+# ======================= Fig.5 panels (ordering seed 0) — 正文 Difficulty Scaling / 图注 =======================
+# 注意: 上面的 load() 按 qid 去重 (单方法); 这里需要全部方法, 按 (method, qid) 去重。
+_m0 = [json.loads(l) for l in (OUT / "results_main.jsonl").read_text().splitlines()]
+_m0 = [r for r in _m0 if "error" not in r]
+_m0 = list({(r["method"], r["qid"]): r for r in _m0}.values())
+m0 = _m0
+qs_ = sorted(r["distract_avg"] for r in m0)
+n4_ = len(qs_) // 4
+def quart_(v):
+    if v <= qs_[n4_]: return "Q1"
+    if v <= qs_[2 * n4_]: return "Q2"
+    if v <= qs_[3 * n4_]: return "Q3"
+    return "Q4"
+qbeam = [acc([r for r in m0 if r["method"] == "beam" and quart_(r["distract_avg"]) == q]) for q in ["Q1", "Q2", "Q3", "Q4"]]
+qsc = [acc([r for r in m0 if r["method"] == "sc" and quart_(r["distract_avg"]) == q]) for q in ["Q1", "Q2", "Q3", "Q4"]]
+qgr = [acc([r for r in m0 if r["method"] == "greedy" and quart_(r["distract_avg"]) == q]) for q in ["Q1", "Q2", "Q3", "Q4"]]
+qtk = [acc([r for r in m0 if r["method"] == "tokbon" and quart_(r["distract_avg"]) == q]) for q in ["Q1", "Q2", "Q3", "Q4"]]
+check("Fig5c/text beam Q4 (62.2)", 62.2, qbeam[3])
+check("Fig5c/text greedy Q4 = SC Q4 (21.6)", 21.6, qgr[3])
+check("Fig5c/text SC Q4 (21.6)", 21.6, qsc[3])
+check("Fig5c/text TokBoN Q4 (40.5)", 40.5, qtk[3])
+check("Fig5c/text beam Q1 (100.0)", 100.0, qbeam[0])
+check("Fig5c/text greedy Q1 (46.7)", 46.7, qgr[0])
+check("Fig5c margin over SC (2.9)", 2.9, qbeam[3] / qsc[3], tol=0.06)
+split_exp = {"greedy": (38.1, 40.5), "sc": (46.6, 26.2), "tokbon": (64.4, 59.5), "bon_verifier": (51.7, 40.5),
+             "beam_symonly": (88.1, 71.4), "beam_fused": (85.6, 57.1), "beam": (87.3, 73.8)}
+split_exp_d = {"greedy": 2.3, "sc": -20.4, "tokbon": -4.9, "bon_verifier": -11.2, "beam_symonly": -16.7, "beam_fused": -28.5, "beam": -13.5}
+for m_, (es, eh) in split_exp.items():
+    rs_ = [r for r in m0 if r["method"] == m_]
+    s_ = acc([r for r in rs_ if r["split_comp"] == "seen"]); h_ = acc([r for r in rs_ if r["split_comp"] == "heldout"])
+    check(f"Fig5b/text {m_} seen", es, s_); check(f"Fig5b/text {m_} held", eh, h_)
+    check(f"Fig5b/text {m_} Δ", split_exp_d[m_], h_ - s_)
+check("Fig5b seen n (118)", 118, sum(1 for r in m0 if r["method"] == "beam" and r["split_comp"] == "seen"), tol=0)
+check("Fig5b held n (42)", 42, sum(1 for r in m0 if r["method"] == "beam" and r["split_comp"] == "heldout"), tol=0)
+check("Fig5a greedy hops range (32.5–52.5 for SC)", 52.5, max(acc([r for r in m0 if r["method"] == "sc" and r["hop"] == h]) for h in (2, 3, 4, 5)))
+check("Fig5d beam calls (5.9)", 5.9, calls([r for r in m0 if r["method"] == "beam"]), tol=0.1)
+# Fig.4(b) 与 Table 11: mean±std 从 dpo_final_stats.json 重算
+for var, (es, eh, ev, ssd, hsd) in {"outcome": (83.7, 64.8, 0.47, 1.4, 6.2), "process": (66.3, 58.6, 0.36, 18.0, 8.7),
+                                    "combined": (81.4, 66.7, 0.32, 6.5, 8.8)}.items():
+    runs = dpo[var]
+    check(f"Fig4b {var} seen mean", es, statistics.mean(r[1] for r in runs))
+    check(f"Fig4b {var} held mean", eh, statistics.mean(r[2] for r in runs))
+    check(f"Fig4b {var} viol mean", ev, statistics.mean(r[3] for r in runs), tol=0.01)
+    check(f"Fig4b {var} seen std", ssd, statistics.stdev(r[1] for r in runs), tol=0.1)
+    check(f"Fig4b {var} held std", hsd, statistics.stdev(r[2] for r in runs), tol=0.1)
+
 # ======================= Report =======================
 print()
 npass = sum(1 for r in results if r[0])
