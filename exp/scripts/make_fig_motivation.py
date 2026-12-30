@@ -40,8 +40,9 @@ def arrow(ax, x1, y1, x2, y2, color=GREY, lw=1.2, ls="-", both=False):
                  shrinkA=0, shrinkB=0))
 
 
-def txt(ax, x, y, s, fs=6.2, c="#222222", w="normal", ha="center",
+def txt(ax, x, y, s, fs=7.0, c="#222222", w="normal", ha="center",
         bbox=True):
+    fs = fs * 1.18          # 一审返修: 全局放大标签字号 (可读性)
     kw = dict(ha=ha, va="center", fontsize=fs, color=c, weight=w, zorder=8)
     if bbox:
         kw["bbox"] = dict(fc="white", ec="none", alpha=0.85, pad=0.7)
