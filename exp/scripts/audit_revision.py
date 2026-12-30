@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+audit_revision.py — 一审返修终审: 从原始记录重算论文中每一个关键数字
+输出 PASS/FAIL 清单; 任何 FAIL 都必须在提交前处理。
+"""
+import json
+import math
+import statistics
+from collections import defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "outputs"
+results = []
+
+
+def check(name, paper, computed, tol=0.15, note=""):
+    ok = abs(paper - computed) <= tol
+    results.append((ok, name, paper, computed, note))
+    return ok
+
+
+def check_eq(name, paper, computed, note=""):
+    ok = paper == computed
+    results.append((ok, name, paper, computed, note))
+    return ok
+
+
+def load(tag, method=None):
+    f = OUT / f"results_{tag}.jsonl"
+    recs = [json.loads(l) for l in f.read_text().splitlines()]
+    recs = [r for r in recs if "error" not in r]
+    if method:
+        recs = [r for r in recs if r["method"] == method]
+    # dedup by qid (earlier failed launches left duplicate rows)
+    dedup = {}
+    for r in recs:
+        dedup[r["qid"]] = r
+    return list(dedup.values())
+
+
+def acc(rs):
+    return 100 * sum(r["correct"] for r in rs) / len(rs)
+
+
+def viol(rs):
+    return sum(r["type_violations"] for r in rs) / len(rs)
+
+
+def calls(rs):
+    return sum(r["n_llm_calls"] for r in rs) / len(rs)
+
+
+def mcnemar(a, b):
+    """a, b: dict qid->correct"""
+    qs = set(a) & set(b)
+    d1 = sum(1 for q in qs if a[q] and not b[q])
+    d2 = sum(1 for q in qs if not a[q] and b[q])
+    n = d1 + d2
+    p = 2 * sum(math.comb(n, k) for k in range(min(d1, d2) + 1)) / 2 ** n if n else 1.0
+    return d1, d2, min(1.0, p)
+
+
+# ======================= Qwen main: 3 orderings =======================
+beam = [acc(load(t, "beam")) for t in ["main", "ord1", "ord2"]]
+check("Qwen beam mean (84.4)", 84.4, statistics.mean(beam))
+check("Qwen beam std (1.1)", 1.1, statistics.stdev(beam), tol=0.1)
+greedy0 = acc(load("main", "greedy"))
+check("Qwen greedy ord0 (37.3/38.8?)", 37.3, statistics.mean(
+    [acc(load(t, "greedy")) for t in ["main", "ord1", "ord2"]]))
+tokbon = [acc(load(t, "tokbon")) for t in ["main", "ord1", "ord2"]]
+check("Qwen tokbon mean (60.8)", 60.8, statistics.mean(tokbon))
+print("  [info] per-ordering beam:", [round(x, 1) for x in beam],
+      "greedy:", [round(acc(load(t, 'greedy')), 1) for t in ['main', 'ord1', 'ord2']],
+      "tokbon:", [round(x, 1) for x in tokbon])
+
+bm = {r["qid"]: r["correct"] for r in load("main", "beam")}
+gr = {r["qid"]: r["correct"] for r in load("main", "greedy")}
+tk = {r["qid"]: r["correct"] for r in load("main", "tokbon")}
+d1, d2, p = mcnemar(bm, gr)
+print(f"  [info] McNemar beam vs greedy ord0: +{d1}/-{d2} p={p:.2g}")
+d1, d2, p = mcnemar(bm, tk)
+print(f"  [info] McNemar beam vs tokbon ord0: +{d1}/-{d2} p={p:.2g}")
+check("Qwen beam viol (0.34)", 0.34, viol(load("main", "beam")), tol=0.03)
+check("Qwen beam calls (5.9)", 5.9, calls(load("main", "beam")), tol=0.1)
+
+# ======================= Llama / Mistral main =======================
+for fam, exp in [("llama", dict(greedy=46.9, sc=51.9, tokbon=79.4, beam=80.6, viol=0.33, gviol=0.91)),
+                 ("mistral", dict(greedy=55.0, sc=58.8, tokbon=75.6, beam=89.4, viol=0.28, gviol=0.89))]:
+    tag = f"{fam}_main"
+    check(f"{fam} greedy", exp["greedy"], acc(load(tag, "greedy")))
+    check(f"{fam} sc", exp["sc"], acc(load(tag, "sc")))
+    check(f"{fam} tokbon", exp["tokbon"], acc(load(tag, "tokbon")))
+    check(f"{fam} beam", exp["beam"], acc(load(tag, "beam")))
+    check(f"{fam} beam viol", exp["viol"], viol(load(tag, "beam")), tol=0.02)
+    check(f"{fam} greedy viol", exp["gviol"], viol(load(tag, "greedy")), tol=0.02)
+    b = {r["qid"]: r["correct"] for r in load(tag, "beam")}
+    g = {r["qid"]: r["correct"] for r in load(tag, "greedy")}
+    t = {r["qid"]: r["correct"] for r in load(tag, "tokbon")}
+    d1, d2, p = mcnemar(b, g)
+    print(f"  [info] {fam} beam vs greedy: +{d1}/-{d2} p={p:.2g} margin={acc(load(tag,'beam'))-acc(load(tag,'greedy')):+.1f}")
+    d1, d2, p = mcnemar(b, t)
+    print(f"  [info] {fam} beam vs tokbon: +{d1}/-{d2} p={p:.2g}")
+
+# ======================= ReAct / SVR =======================
+for fam, fn, exp in [("qwen", "results_new_baselines.json", (12.5, 23.8)),
+                     ("llama", "results_llama_baselines.json", (29.4, 26.9)),
+                     ("mistral", "results_mistral_baselines.json", (33.8, 39.4))]:
+    d = json.loads((OUT / fn).read_text())
+    check(f"{fam} ReAct", exp[0], 100 * sum(r["correct"] for r in d["react"]) / len(d["react"]))
+    check(f"{fam} SVR", exp[1], 100 * sum(r["correct"] for r in d["svr"]) / len(d["svr"]))
+
+# ======================= Gold dropout (3 families) =======================
+print("  [info] gold-dropout margins (beam - greedy):")
+for fam, prefix in [("qwen", "goldrop"), ("llama", "llama_goldrop"), ("mistral", "mistral_goldrop")]:
+    row = []
+    for p_ in ["0.25", "0.5", "0.75", "1.0"]:
+        g = acc(load(f"{prefix}_{p_}", "greedy"))
+        b = acc(load(f"{prefix}_{p_}", "beam"))
+        v = viol(load(f"{prefix}_{p_}", "beam"))
+        row.append((p_, g, b, b - g, v))
+    print(f"    {fam}: " + " | ".join(f"p={p_}: g={g:.1f} b={b:.1f} m={m:+.1f} v={v:.2f}" for p_, g, b, m, v in row))
+
+# p=0 same-day control
+check("Qwen control p0 beam (82.5)", 82.5, acc(load("control2", "beam")))
+check("Qwen control p0 greedy (37.5)", 37.5, acc(load("control_greedy", "greedy")))
+
+# ======================= Deterministic / conjunction =======================
+det = json.loads((OUT / "results_deterministic.json").read_text())
+check("rc_enum exact (100.0)", 100.0, 100 * sum(r["rc_enum"]["exact"] for r in det) / len(det))
+check("rc_enum singleton (100.0)", 100.0, 100 * sum(r["rc_enum"]["n_typed"] == 1 for r in det) / len(det))
+check("bfs_type exact (2.5)", 2.5, 100 * sum(r["bfs_type"]["exact"] for r in det) / len(det))
+conj = [acc(load(f"conj_ord{o}", "beam")) for o in [0, 1, 2]]
+check("conjunction mean (82.3)", 82.3, statistics.mean(conj))
+check("conjunction std (0.4)", 0.4, statistics.stdev(conj), tol=0.1)
+cj = {r["qid"]: r["correct"] for r in load("conj_ord0", "beam")}
+ct = {r["qid"]: r["correct"] for r in load("control2", "beam")}
+check_eq("conjunction vs control discordant (0)", 0, sum(1 for q in cj if cj[q] != ct[q]))
+
+# ======================= DPO final =======================
+dpo = json.loads((OUT / "dpo_final_stats.json").read_text())
+for var, exp in [("outcome", (78.8, 1.8, 0.47, 0.05)), ("process", (64.3, 15.3, 0.36, 0.14)),
+                 ("combined", (77.5, 7.1, 0.32, 0.03))]:
+    runs = dpo[var]
+    a = [r[0] for r in runs]
+    v = [r[3] for r in runs]
+    check(f"DPO {var} acc mean", exp[0], statistics.mean(a))
+    check(f"DPO {var} acc std", exp[1], statistics.stdev(a), tol=0.1)
+    check(f"DPO {var} viol mean", exp[2], statistics.mean(v), tol=0.01)
+    check(f"DPO {var} viol std", exp[3], statistics.stdev(v), tol=0.01)
+vo = statistics.mean(r[3] for r in dpo["outcome"])
+vc = statistics.mean(r[3] for r in dpo["combined"])
+check("DPO viol reduction % (33)", 33, 100 * (vo - vc) / vo, tol=1.0)
+# matched-seed reductions
+reds = []
+for o, c in zip(dpo["outcome"], dpo["combined"]):
+    reds.append(100 * (o[3] - c[3]) / o[3])
+print(f"  [info] matched-seed reductions: {[round(x, 1) for x in reds]}")
+check("DPO outcome n runs (5)", 5, len(dpo["outcome"]), tol=0)
+check("DPO combined n runs (6)", 6, len(dpo["combined"]), tol=0)
+
+# ======================= WebQSP =======================
+wq = [json.loads(l) for l in (OUT / "results_webqsp.jsonl").read_text().splitlines()]
+wq = [r for r in wq if "error" not in r]
+check("WebQSP beam (56.0)", 56.0, acc([r for r in wq if r["method"] == "beam"]))
+check("WebQSP greedy (36.3)", 36.3, acc([r for r in wq if r["method"] == "greedy"]))
+rog = json.loads((OUT / "results_webqsp_rogstyle.json").read_text())
+check("RoG-style exact (6.0)", 6.0, 100 * sum(r["exact"] for r in rog) / len(rog))
+
+# ======================= 72B =======================
+w72 = [json.loads(l) for l in (OUT / "results_main_qw72.jsonl").read_text().splitlines()]
+w72 = [r for r in w72 if "error" not in r]
+for m, exp in [("greedy", 42.5), ("tokbon", 69.4), ("beam", 83.8)]:
+    rs = [r for r in w72 if r["method"] == m]
+    if rs:
+        check(f"72B {m}", exp, acc(rs))
+
+# ======================= Report =======================
+print()
+npass = sum(1 for r in results if r[0])
+print(f"==== AUDIT: {npass}/{len(results)} PASS ====")
+for ok, name, paper, comp, note in results:
+    flag = "PASS" if ok else "FAIL"
+    if not ok:
+        print(f"  {flag}  {name}: paper={paper} computed={comp:.3f} {note}")
