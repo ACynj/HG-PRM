@@ -24,9 +24,12 @@ from env.kg_env import KGEnv  # noqa: E402
 from build_dataset_webqsp import domain_of  # noqa: E402
 
 SRC = ROOT / "data" / "webqsp_src" / "data"
-OUT_ROWS = ROOT / "outputs" / "sft_webqsp.json"
-OUT_Q = ROOT / "data" / "questions_webqsp_train.json"
-HOPS = 4  # 与测试题相同的步预算 (questions_webqsp.json: hop=4)
+import sys
+ALL_HOPS = "--all-hops" in sys.argv   # 含 1 跳可达的题 (每题 hop = 路径长度), 用满 RoG 的全部训练题
+SUFFIX = "_all" if ALL_HOPS else ""
+OUT_ROWS = ROOT / "outputs" / f"sft_webqsp{SUFFIX}.json"
+OUT_Q = ROOT / "data" / f"questions_webqsp_train{SUFFIX}.json"
+HOPS = 4  # 测试题相同的步预算 (questions_webqsp.json: hop=4); --all-hops 时每题 hop = 路径长度
 
 
 def load_split(pattern):
@@ -74,8 +77,9 @@ def main():
         for h, r, t in g:
             adj_q[h].append((r, t))
         sp = shortest_path(adj_q, q_ent, set(answers))
-        if not sp or not (2 <= len(sp[1]) <= 3):
-            skipped["no directed 2-3 hop path to an answer"] += 1; continue
+        _lo = 1 if ALL_HOPS else 2
+        if not sp or not (_lo <= len(sp[1]) <= 3):
+            skipped[f"no directed {_lo}-3 hop path to an answer"] += 1; continue
         nodes, rels = sp
         kept.append({"qid": it["id"], "question": it["question"], "start": q_ent,
                      "answers": answers, "graph": g,
@@ -99,7 +103,7 @@ def main():
 
     questions, sft_rows = [], []
     for k in kept:
-        q = {"qid": k["qid"], "hop": HOPS, "protocol": "openqa", "question": k["question"],
+        q = {"qid": k["qid"], "hop": (len(k["gt_path"]) if ALL_HOPS else HOPS), "protocol": "openqa", "question": k["question"],
              "start": k["start"], "start_id": k["start"], "answers": k["answers"],
              "answer_ids": k["answers"], "n_finals": len(k["answers"]),
              "answer_type": cats.get(k["answers"][0], "fb.leaf"), "min_dist": len(k["gt_path"]),

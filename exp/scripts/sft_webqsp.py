@@ -23,6 +23,7 @@ ap.add_argument("--name", default="sft_webqsp")
 ap.add_argument("--full", action="store_true")
 ap.add_argument("--base", default="")
 ap.add_argument("--epochs", type=float, default=3.0)
+ap.add_argument("--rows", default="sft_webqsp.json")
 args = ap.parse_args()
 os.environ["CUDA_VISIBLE_DEVICES"] = args.gpu
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -37,7 +38,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "outputs"
 BASE = args.base or MODEL
 CKPT = OUT / f"ckpt_{args.name}"
-rows = json.loads((OUT / "sft_webqsp.json").read_text())
+rows = json.loads((OUT / args.rows).read_text())
 print(f"[{args.name}] rows={len(rows)} base={BASE} full={args.full} gpu={args.gpu}", flush=True)
 
 tok = AutoTokenizer.from_pretrained(BASE)

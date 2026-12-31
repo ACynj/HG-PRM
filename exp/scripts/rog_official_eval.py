@@ -213,6 +213,10 @@ def evaluate(rows, plans, subset, schema, ntype, oracle=False):
                     if len(p):
                         grounded.append((k, p, p[-1][-1]))
         terminals = [t for (_, _, t) in grounded]
+        # ---- 等预算 recall@k: terminals 已按 (起始实体, 规则 beam 分数, BFS) 顺序; 去重后取前 k 个 ----
+        #      我们的 4 步智能体 "宽松" = 4 个访问实体任一命中, 对应 RoG 的 recall@4
+        uniq = list(dict.fromkeys(terminals))
+        rec_at_k = {k: any(rog_match(" ".join(uniq[:k]), g) for g in gold) for k in (1, 2, 4, 8, 16)}
         # ---- RoG 官方指标 (union) ----
         union_rog = " ".join(terminals)
         # ---- 严格单答案 ----
@@ -251,6 +255,8 @@ def evaluate(rows, plans, subset, schema, ntype, oracle=False):
         v_union = " ".join(t for (_, _, t) in pool)
         rec = {"id": qid, "n_rules": len(rules), "n_grounded": len(grounded),
                "n_conform": len(conf), "terminals": terminals[:20],
+               "n_terminals": len(uniq),
+               **{f"rog_recall@{k}": v for k, v in rec_at_k.items()},
                "n_steps": n_steps, "n_steps_typed": n_typed, "n_steps_typed_conform": n_tc,
                "n_paths_fully_typed": n_ft, "n_paths_fully_typed_conform": n_ftc,
                "rog_union_rogmetric": any(rog_match(union_rog, g) for g in gold),
@@ -266,6 +272,8 @@ def evaluate(rows, plans, subset, schema, ntype, oracle=False):
     summary = {k: round(100 * sum(r[k] for r in res) / len(res), 1) for k in keys}
     summary["n"] = len(res)
     summary["mean_rules"] = round(sum(r["n_rules"] for r in res) / len(res), 2)
+    summary["mean_terminals"] = round(sum(r["n_terminals"] for r in res) / len(res), 1)
+    summary["median_terminals"] = sorted(r["n_terminals"] for r in res)[len(res) // 2]
     summary["frac_any_grounded"] = round(100 * sum(1 for r in res if r["n_grounded"] > 0) / len(res), 1)
     summary["frac_any_conform"] = round(100 * sum(1 for r in res if r["n_conform"] > 0) / len(res), 1)
     summary["frac_steps_conform"] = round(

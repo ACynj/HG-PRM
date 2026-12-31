@@ -46,7 +46,7 @@ echo "=== [eval] trained by worker $GPU:$MINE $(date +%H:%M) ==="
 flock /tmp/grpo_eval.lock bash -c '
   cd /mnt/ssd/ynj/pro3/exp
   todo=""
-  for nm in mixed_s0 outcome_s0 process_s0 mixed_s1 outcome_s1 process_s1; do
+  for nm in $(ls -d outputs/ckpt_grpo_*/ 2>/dev/null | sed "s#.*ckpt_grpo_##; s#/##"); do
     [ -f outputs/ckpt_grpo_${nm}/adapter_model.safetensors ] || continue
     grep -q "\"model\": \"grpo_${nm}\"" outputs/results_grpo_seeds.jsonl 2>/dev/null || todo="$todo $nm"
   done

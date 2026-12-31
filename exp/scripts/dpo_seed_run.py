@@ -33,5 +33,8 @@ pairs = (data["pairs_process"] + data["pairs_outcome"]
                else data["pairs_outcome"]))
 
 tok, model = load_model()
-dpo_run(f"dpo_{variant}_s{seed}", pairs, tok, model, seed=seed)
-print(f"[seed-run done] dpo_{variant}_s{seed}")
+# 可选锚定 (与 dpo_seed_run_big.py 相同): DPO_NLL_ALPHA>0 时在 DPO 损失上加 α·NLL(chosen), checkpoint 名加后缀 _nll<α>
+RPO = float(os.environ.get("DPO_NLL_ALPHA", "0"))
+name = f"dpo_{variant}_s{seed}" + (f"_nll{RPO:g}" if RPO else "")
+dpo_run(name, pairs, tok, model, seed=seed, rpo_alpha=RPO or None)
+print(f"[seed-run done] {name}")

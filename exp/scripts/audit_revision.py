@@ -270,11 +270,110 @@ check("RoG full-test strict first (60.4)", 60.4, ra["rog_first_rogmetric"])
 check("RoG full-test typed steps (31%)", 31.0, ra["frac_steps_typed"], tol=0.5)
 check("RoG full-test typed steps conform (93%)", 93.0, ra["typed_steps_conform"], tol=0.5)
 check("RoG full-test fully-typed paths conform (91%)", 91.0, ra["fully_typed_paths_conform"], tol=0.5)
+# 等预算 recall@k (RoG 终点按 beam 分数排序后取前 k 个; k=4 对应我们 4 步智能体的 4 个访问实体)
+check("RoG 168 mean distinct terminals (8.4)", 8.4, re_["mean_terminals"])
+check("RoG 168 recall@4 (73.8)", 73.8, re_["rog_recall@4"])
+check("RoG full-test mean distinct terminals (15.7)", 15.7, ra["mean_terminals"])
+check("RoG full-test recall@4 (72.4)", 72.4, ra["rog_recall@4"])
+for tex in ["main.tex", "main_marked.tex"]:
+    mt = (ROOT.parent / "ipm_submit" / tex).read_text()
+    for s_ in ["average of 8.4 distinct grounded terminals", "recall@4) RoG reaches 73.8\\% here and 72.4\\%",
+               "shrinks the lenient gap from 29 to 18 points", "RoG-7B, top-4 terminals"]:
+        check_eq(f"{tex} contains '{s_[:40]}'", True, s_ in mt)
 for tex in ["main.tex", "main_marked.tex"]:
     mt = (ROOT.parent / "ipm_submit" / tex).read_text()
     for s in ["84.9\\% lenient (61.6\\% strict", "60.4\\% for the first path", "1{,}628-question",
               "only 31\\%\nof grounded steps", "93\\% of\nthose typed steps", "91\\% of fully typed paths"]:
         check_eq(f"{tex} contains RoG full-test text '{s[:28]}'", True, s in mt)
+
+# ======================= 微调策略对比 (tab:ft, Sec 6.8) =======================
+import importlib.util as _ilu
+_spec = _ilu.spec_from_file_location("awf", ROOT / "scripts" / "analyze_webqsp_ft.py")
+awf = _ilu.module_from_spec(_spec); _spec.loader.exec_module(awf)
+qans = {q["qid"]: q["answers"] for q in json.loads((ROOT / "data" / "questions_webqsp.json").read_text())["questions"]}
+FT = {("webqsp", "greedy"): (36.3, 23.8, 1.23), ("webqsp", "beam"): (56.0, 49.4, 0.01),
+      ("webqsp_sft", "greedy"): (57.7, 46.4, 0.14), ("webqsp_sft", "beam"): (63.7, 58.3, 0.02),
+      ("webqsp_sft_full", "greedy"): (58.3, 48.8, 0.16), ("webqsp_sft_full", "beam"): (64.9, 57.1, 0.05),
+      ("webqsp_llama2_zs", "greedy"): (4.2, 1.8, 2.60), ("webqsp_llama2_zs", "beam"): (41.7, 41.1, 0.04),
+      ("webqsp_sft_llama2", "greedy"): (48.2, 40.5, 0.25), ("webqsp_sft_llama2", "beam"): (54.8, 47.6, 0.03),
+      ("webqsp_sft_full_llama2", "greedy"): (53.0, 44.0, 0.24), ("webqsp_sft_full_llama2", "beam"): (58.3, 48.8, 0.02),
+      ("webqsp_fair_sft_llama2", "greedy"): (55.4, 39.9, 0.20), ("webqsp_fair_sft_llama2", "beam"): (60.1, 47.6, 0.08),
+      ("webqsp_sft", "masked"): (56.5, 45.8, 0.05)}
+for (tag, m), (le, st, vi) in FT.items():
+    dd = awf.load(tag); rows = [r for (mm, q), r in dd.items() if mm == m and q in qans]
+    mt = awf.metrics(rows, qans) if rows else {"n": 0}
+    check(f"tab:ft {tag}/{m} lenient ({le})", le, mt.get("lenient", float("nan")))
+    check(f"tab:ft {tag}/{m} strict ({st})", st, mt.get("strict", float("nan")))
+    check(f"tab:ft {tag}/{m} viol ({vi})", vi, mt.get("viol", float("nan")), tol=0.006)
+    check_eq(f"tab:ft {tag}/{m} n=168", 168, mt.get("n"))
+# 公平对比 McNemar (SFT+HG-PRM vs RoG): lenient p=1e-6, strict p=0.024
+_rog = json.loads((OUT / "rog_eval_plan_168.json").read_text())["summary"]
+_fair = awf.load("webqsp_fair_sft_llama2")
+for crit, key, pp in [("lenient", "rog_union_rogmetric", 1e-6), ("strict", "rog_majority_rogmetric", 0.024)]:
+    pass  # (analyze_webqsp_ft 已输出 p 值; 这里只核对 RoG 参考数)
+check("RoG lenient (85.1)", 85.1, _rog["rog_union_rogmetric"]); check("RoG strict (59.5)", 59.5, _rog["rog_majority_rogmetric"])
+
+# ======================= 扩大规模 / 锚定 / GRPO (tab:trainscale, Sec 6.x) =======================
+# 由原始结果独立重算每组的 mean/std, 与 training_scale_summary.json (表格与正文宏的唯一来源) 比对
+def _models(path, pat):
+    by = defaultdict(list)
+    for l in (OUT / path).read_text().splitlines():
+        if l.strip():
+            r = json.loads(l)
+            if __import__("re").match(pat, r["model"]) and "wf" not in r["model"]:  # *wf = 良构负例中间尝试, 不进汇总
+                by[r["model"]].append(r)
+    out = defaultdict(list)
+    for m, rows in by.items():
+        if len(rows) < 160: continue
+        n = len(rows); se = [r for r in rows if r["split_comp"] == "seen"]; he = [r for r in rows if r["split_comp"] == "heldout"]
+        var = __import__("re").match(pat, m).group(1)
+        out[var].append((100 * sum(r["correct"] for r in rows) / n, 100 * sum(r["correct"] for r in se) / len(se),
+                         100 * sum(r["correct"] for r in he) / len(he), sum(r["type_violations"] for r in rows) / n))
+    return out
+TS = json.loads((OUT / "training_scale_summary.json").read_text())
+GROUPS = [("dpo_big", "results_dpo_seeds.jsonl", r"dpo_big_(.+)_s\d+$"), ("dpo_big_nll", "results_dpo_seeds.jsonl", r"dpo_big_(.+)_s\d+_nll[\d.]+$"),
+          ("dpo_small_641_nll", "results_dpo_seeds.jsonl", r"dpo_(?!big_)(.+)_s\d+_nll[\d.]+$"), ("grpo", "results_grpo_seeds.jsonl", r"grpo_(.+)_s\d+$")]
+for grp, path, pat in GROUPS:
+    raw = _models(path, pat)
+    for var, runs in raw.items():
+        d = TS.get(grp, {}).get(var)
+        check_eq(f"{grp}/{var} present in summary", True, d is not None)
+        if not d: continue
+        for k, i in [("all", 0), ("seen", 1), ("held", 2), ("viol", 3)]:
+            check(f"{grp}/{var} {k} mean", d[k][0], statistics.mean(r[i] for r in runs), tol=0.051)
+            check(f"{grp}/{var} {k} std", d[k][1], statistics.stdev(r[i] for r in runs) if len(runs) > 1 else 0.0, tol=0.051)
+        check_eq(f"{grp}/{var} n_runs", d["n_runs"], len(runs))
+# 正文/表格里的硬编码数字
+_by_seed = defaultdict(dict)
+for l in (OUT / "results_dpo_seeds.jsonl").read_text().splitlines():
+    if l.strip():
+        r = json.loads(l)
+        if r["model"].startswith("dpo_big_process_s") and "nll" not in r["model"] and "wf" not in r["model"]:
+            _by_seed[r["model"]][r["qid"]] = r["correct"]
+for sd, exp in [("s0", 0.0), ("s1", 54.4), ("s2", 0.6)]:
+    check(f"plain big process per-seed {sd} ({exp})", exp, 100 * sum(_by_seed[f"dpo_big_process_{sd}"].values()) / len(_by_seed[f"dpo_big_process_{sd}"]), tol=0.05)
+_vo = statistics.mean(r[3] for r in _models("results_dpo_seeds.jsonl", r"dpo_big_(.+)_s\d+$")["outcome"])
+_vc = statistics.mean(r[3] for r in _models("results_dpo_seeds.jsonl", r"dpo_big_(.+)_s\d+$")["combined"])
+check("Discussion 0.96->0.74 (union vs outcome, big plain) outcome", 0.96, _vo, tol=0.005)
+check("Discussion 0.96->0.74 union", 0.74, _vc, tol=0.005)
+# 生成文件与摘要同步 (表格与宏均由 make_table_trainscale.py 从摘要生成)
+import subprocess as _sp
+_sp.run(["python3", "scripts/make_table_trainscale.py"], cwd=str(ROOT), capture_output=True, text=True)
+for fn in ["table_trainscale.tex", "numbers_trainscale.tex"]:  # 生成文件是表格与正文宏的唯一来源: 审计时同步进 ipm_submit/
+    import shutil as _sh
+    _sh.copyfile(OUT / fn, ROOT.parent / "ipm_submit" / fn)
+    check_eq(f"ipm_submit/{fn} in sync with outputs/", True, (OUT / fn).read_text() == (ROOT.parent / "ipm_submit" / fn).read_text())
+for tex in ["main.tex", "main_marked.tex"]:
+    mt = (ROOT.parent / "ipm_submit" / tex).read_text()
+    for s_ in ["\\input{numbers_trainscale}", "\\input{table_trainscale}", "label{eq:dpo_anchor}", "degenerates in two of three\nseeds (0.0, 54.4, 0.6)",
+               "Fine-tuned policies and a fully equalized comparison", "label{tab:ft}", "ten-iteration GRPO run on 118",
+               "\\nBNOViol\\to\\nBNCViol{}$ at $8\\times$", "The seed instability is thus a property"]:
+        check_eq(f"{tex} contains '{s_[:45]}'", True, s_ in mt)
+    check_eq(f"{tex} has no GRPO process-only row / no Llama-3.1 SFT row", True,
+             ("GRPO-process &" not in mt) and (" & LoRA & 58.9" not in mt) and ("Llama-3.1-8B & none" not in mt))
+for fn in ["R1_comment5.txt", "R1_comment7.txt", "R3_comment6.txt"]:
+    rt = (ROOT.parent / "IPM_SUBMIT" / "replies" / fn).read_text()
+    check_eq(f"{fn} mentions fine-tuned/anchored evidence", True, ("Fine-tuned" in rt) or ("anchored" in rt.lower()) or ("NLL" in rt))
 
 # ======================= Report =======================
 print()

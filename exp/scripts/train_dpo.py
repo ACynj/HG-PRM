@@ -7,6 +7,7 @@ LoRA(r=32), bf16, 单卡; 三种配置顺序训练并各自保存。
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -35,7 +36,7 @@ def load_model():
     return tok, model
 
 
-def dpo_run(name, pairs, tok, model, seed=5):
+def dpo_run(name, pairs, tok, model, seed=5, rpo_alpha=None):
     from datasets import Dataset
     ds = Dataset.from_list([
         {"prompt": [{"role": "system", "content": SYSTEM},
@@ -48,12 +49,24 @@ def dpo_run(name, pairs, tok, model, seed=5):
                                       "o_proj", "gate_proj", "up_proj",
                                       "down_proj"],
                       task_type="CAUSAL_LM")
+    # 显存: 缺省每卡 4 对 × 累积 4 = 有效 batch 16 对. 可用 DPO_BS / DPO_ACC 改切分方式 (乘积必须仍是 16, 数学上等价,
+    # 只是把 activation/logits 显存减半, 便于在别人也在用的卡上 ~25 GB 跑).
+    BS = int(os.environ.get("DPO_BS", "4")); ACC = int(os.environ.get("DPO_ACC", "4"))
+    assert BS * ACC == 16, f"DPO_BS*DPO_ACC must be 16, got {BS}x{ACC}"
+    loss_type = os.environ.get("DPO_LOSS_TYPE", "")  # 可选 "ipo" (备选补救配方, 不带锚定)
+    extra = {}
+    if rpo_alpha:
+        extra = {"loss_type": ["sigmoid", "sft"], "loss_weights": [1.0, rpo_alpha]}
+    elif loss_type:
+        extra = {"loss_type": loss_type}
     cfg = DPOConfig(
-        output_dir=str(OUT / f"ckpt_{name}"), per_device_train_batch_size=4,
-        gradient_accumulation_steps=4, num_train_epochs=3, learning_rate=5e-5,
+        output_dir=str(OUT / f"ckpt_{name}"), per_device_train_batch_size=BS,
+        gradient_accumulation_steps=ACC, num_train_epochs=3, learning_rate=5e-5,
         lr_scheduler_type="cosine", warmup_steps=10, bf16=True,
         logging_steps=10, save_strategy="no", report_to=[], max_length=2048,
-        beta=0.1, seed=seed, gradient_checkpointing=True)
+        beta=0.1, seed=seed, gradient_checkpointing=True,
+        # 可选锚定: DPO 损失 + nll_alpha × chosen 的 NLL 项 (TRL 1.x: loss_type 组合 'sft'), 对抗似然位移塌缩
+        **extra)
     trainer = DPOTrainer(model=model, args=cfg, train_dataset=ds,
                          processing_class=tok, peft_config=lora)
     trainer.train()

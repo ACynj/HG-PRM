@@ -5,6 +5,8 @@
 # 只用真正空闲的卡, 不动任何人的任务. 13 个 ckpt (9 DPO + 4 GRPO) 全部训完后自动退出.
 # 日志: /tmp/gpu_watch_hgprm.log
 cd /mnt/ssd/ynj/pro3/exp || exit 1
+# 本机 CUDA 默认按速度编号 (CUDA 2 = nvidia-smi 的 4 号卡); 强制按 PCI 序号, 使 CUDA_VISIBLE_DEVICES=N 与 nvidia-smi 一致 (子进程继承)
+export CUDA_DEVICE_ORDER=PCI_BUS_ID
 mkdir -p /tmp/gpu_watch
 exec >> /tmp/gpu_watch_hgprm.log 2>&1
 echo "$(date +%T) watcher started (pid $$)"
@@ -42,6 +44,8 @@ while :; do
   while IFS=, read -r idx uuid mem; do
     idx=$(echo $idx); uuid=$(echo $uuid); mem=$(echo $mem | tr -dc 0-9)
     f=/tmp/gpu_watch/idle_$idx
+    # SKIP_GPUS (如 "4"): 别人的队列在循环补任务的卡, 空档期看着空闲但马上会被填上, 不去抢
+    case " ${SKIP_GPUS:-} " in *" $idx "*) echo 0 > "$f"; continue;; esac
     if echo "$apps" | grep -qx "$uuid" || [ "$mem" -gt 2000 ]; then echo 0 > "$f"; continue; fi
     c=$(( $(cat "$f" 2>/dev/null || echo 0) + 1 )); echo "$c" > "$f"
     [ "$c" -ge 2 ] || continue

@@ -26,7 +26,9 @@ OUT = ROOT / "outputs"
 CONFIGS = [("Qwen2.5-7B zero-shot", "webqsp"), ("Qwen2.5-7B SFT-LoRA", "webqsp_sft"),
            ("Qwen2.5-7B SFT-full", "webqsp_sft_full"), ("Llama-3.1-8B zero-shot", "webqsp_llama3_zs"),
            ("Llama-3.1-8B SFT-LoRA", "webqsp_sft_llama3"), ("Llama-2-7B-chat zero-shot (RoG's base)", "webqsp_llama2_zs"),
-           ("Llama-2-7B-chat SFT-LoRA", "webqsp_sft_llama2"), ("Llama-2-7B-chat SFT-full (RoG's regime)", "webqsp_sft_full_llama2")]
+           ("Llama-2-7B-chat SFT-LoRA", "webqsp_sft_llama2"), ("Llama-2-7B-chat SFT-full (RoG's regime)", "webqsp_sft_full_llama2"),
+           ("FAIR: Llama-2 zero-shot, same subgraph", "webqsp_fair_llama2_zs"),
+           ("FAIR: Llama-2 SFT-full, ALL train q, same subgraph", "webqsp_fair_sft_llama2")]
 
 
 def mcnemar(b, c):
@@ -69,13 +71,14 @@ def main():
     for label, tag in CONFIGS:
         dd = load(tag)
         data[tag] = dd
-        for m in ("greedy", "beam"):
+        for m in ("greedy", "masked", "beam"):
             rows = [r for (mm, qid), r in dd.items() if mm == m and qid in qans]
             if len(rows) >= 20:
                 res["configs"].setdefault(label, {})[m] = metrics(rows, qans)
     # McNemar: SFT 策略 vs 同基座零样本 (同方法)
     for ft_tag, zs_tag in [("webqsp_sft", "webqsp"), ("webqsp_sft_full", "webqsp"), ("webqsp_sft_llama3", "webqsp_llama3_zs"),
-                           ("webqsp_sft_llama2", "webqsp_llama2_zs"), ("webqsp_sft_full_llama2", "webqsp_llama2_zs")]:
+                           ("webqsp_sft_llama2", "webqsp_llama2_zs"), ("webqsp_sft_full_llama2", "webqsp_llama2_zs"),
+                           ("webqsp_fair_sft_llama2", "webqsp_fair_llama2_zs")]:
         for m in ("greedy", "beam"):
             common = [q for q in qans if (m, q) in data.get(ft_tag, {}) and (m, q) in data.get(zs_tag, {})]
             if len(common) >= 20:
@@ -84,7 +87,8 @@ def main():
                 res["mcnemar"][f"{ft_tag}_{m}_vs_{zs_tag}_{m}"] = {"b": b, "c": c, "p": mcnemar(b, c), "n": len(common)}
     # SFT + HG-PRM vs RoG (同题): lenient(visit) vs RoG union; strict(final) vs RoG majority
     rp = {r["id"]: r for r in rog["per_question"]}
-    for ft_tag in ("webqsp_sft", "webqsp_sft_full", "webqsp_sft_llama3", "webqsp_sft_llama2", "webqsp_sft_full_llama2"):
+    for ft_tag in ("webqsp_sft", "webqsp_sft_full", "webqsp_sft_llama3", "webqsp_sft_llama2", "webqsp_sft_full_llama2",
+                   "webqsp_fair_sft_llama2", "webqsp_fair_llama2_zs"):
         for crit, key in [("lenient", "rog_union_rogmetric"), ("strict", "rog_majority_rogmetric")]:
             common = [q for q in qans if ("beam", q) in data.get(ft_tag, {}) and q in rp]
             if len(common) < 20:
@@ -97,25 +101,28 @@ def main():
             res["mcnemar"][f"{ft_tag}_beam_{crit}_vs_rog_{key}"] = {"b": b, "c": c, "p": mcnemar(b, c), "n": len(common)}
     # 同一策略内: +HG-PRM vs greedy (lenient 与 strict 两种口径)
     for tag in ("webqsp", "webqsp_sft", "webqsp_sft_full", "webqsp_llama3_zs", "webqsp_sft_llama3",
-                "webqsp_llama2_zs", "webqsp_sft_llama2", "webqsp_sft_full_llama2"):
-        for crit in ("lenient", "strict"):
-            common = [q for q in qans if ("beam", q) in data.get(tag, {}) and ("greedy", q) in data.get(tag, {})]
-            if len(common) < 20:
-                continue
-            def hit(m, q):
-                r = data[tag][(m, q)]
-                return r["correct"] if crit == "lenient" else str(r.get("final", "")) in qans[q]
-            b_ = sum(1 for q in common if hit("beam", q) and not hit("greedy", q))
-            c_ = sum(1 for q in common if hit("greedy", q) and not hit("beam", q))
-            res["mcnemar"][f"{tag}_hgprm_vs_greedy_{crit}"] = {"b": b_, "c": c_, "p": mcnemar(b_, c_), "n": len(common)}
+                "webqsp_llama2_zs", "webqsp_sft_llama2", "webqsp_sft_full_llama2",
+                "webqsp_fair_llama2_zs", "webqsp_fair_sft_llama2"):
+        for meth, key in (("beam", "hgprm"), ("masked", "masked")):
+            for crit in ("lenient", "strict"):
+                common = [q for q in qans if (meth, q) in data.get(tag, {}) and ("greedy", q) in data.get(tag, {})]
+                if len(common) < 20:
+                    continue
+                def hit(m, q):
+                    r = data[tag][(m, q)]
+                    return r["correct"] if crit == "lenient" else str(r.get("final", "")) in qans[q]
+                b_ = sum(1 for q in common if hit(meth, q) and not hit("greedy", q))
+                c_ = sum(1 for q in common if hit("greedy", q) and not hit(meth, q))
+                res["mcnemar"][f"{tag}_{key}_vs_greedy_{crit}"] = {"b": b_, "c": c_, "p": mcnemar(b_, c_), "n": len(common)}
     (OUT / "webqsp_ft_summary.json").write_text(json.dumps(res, indent=1))
     print(f"{'':44s} {'Lenient':>8s} {'Strict':>7s} {'Viol/q':>7s} {'Calls/q':>8s} {'n':>5s}")
+    NAME = {"greedy": "greedy", "beam": "HG-PRM (beam)", "masked": "+masking (greedy)"}
     for label, _ in CONFIGS:
         d = res["configs"].get(label, {})
-        for m in ("greedy", "beam"):
+        for m in ("greedy", "masked", "beam"):
             if m in d:
                 v = d[m]
-                print(f"{label + ' ' + ('HG-PRM' if m == 'beam' else 'greedy'):44s} {v['lenient']:8.1f} {v['strict']:7.1f} {v['viol']:7.3f} {v['calls']:8.2f} {v['n']:5d}")
+                print(f"{label + ' ' + NAME[m]:44s} {v['lenient']:8.1f} {v['strict']:7.1f} {v['viol']:7.3f} {v['calls']:8.2f} {v['n']:5d}")
     r = res["rog_reference"]
     print(f"{'RoG-7B (official; Llama-2-7B full-FT, plan-then-ground)':44s} {r['rog_union_rogmetric']:8.1f} {r['rog_majority_rogmetric']:7.1f}")
     for k, v in res["mcnemar"].items():
